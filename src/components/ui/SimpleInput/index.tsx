@@ -6,13 +6,9 @@ import SimpleInputToolbar from './components/SimpleInputToolbar';
 
 import { SimpleInputStoreProvider, type StoreProps } from './store';
 
-export type Size = 'sm' | 'md' | 'lg';
-
 export interface SimpleInputProps extends StoreProps {
   children?: ReactNode;
 }
-
-export const DEFAULT_SIZE: Size = 'md';
 
 function SimpleInput({ children, ...storeProps }: SimpleInputProps): ReactElement {
   return (

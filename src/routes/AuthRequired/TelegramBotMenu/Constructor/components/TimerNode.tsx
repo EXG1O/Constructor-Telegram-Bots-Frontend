@@ -1,13 +1,14 @@
 import React, { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { queryOptions } from '@tanstack/react-query';
 import {
   type Node as RFNode,
   type NodeProps as RFNodeProps,
   useReactFlow,
 } from '@xyflow/react';
+import { queryClient } from 'tanstack-query';
 
 import type { RouteID } from 'routes';
-import { useTelegramBotStore } from 'routes/AuthRequired/TelegramBotMenu/Root/store';
 
 import { useConfirmModalStore } from 'components/shared/ConfirmModal/store';
 import Table from 'components/ui/Table';
@@ -17,19 +18,24 @@ import Node from './Node';
 import type { NodeHandleProps } from './Node/components/NodeHandle';
 import { useTimerOffcanvasStore } from './TimerOffcanvas/store';
 
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
+
 import useNodeDuplicate from './Node/hooks/useNodeDuplicate';
 
+import { ConnectionHandlePosition, type DiagramTimer, TelegramBotsService } from 'api';
 import {
-  ConnectionHandlePosition,
-  type DiagramTimer,
-  TelegramBotsService,
-  type Timer,
-} from 'api';
+  telegramBotsGetDiagramTimerListQueryKey,
+  telegramBotsGetDiagramTimerQueryKey,
+  telegramBotsGetTimerListQueryKey,
+  telegramBotsGetTimerOptions,
+  telegramBotsGetTimerQueryKey,
+} from 'api/client/@tanstack/react-query.gen';
 
 import type { NodeType } from '../enums';
+import { extendedTelegramBotsGetDiagramTimerOptions } from '../queries';
 
 export interface TimerNodeProps extends RFNodeProps<
-  RFNode<Omit<DiagramTimer, 'x' | 'y' | 'source_connections'>, typeof NodeType.Timer>
+  RFNode<DiagramTimer, typeof NodeType.Timer>
 > {}
 
 function TimerNode({
@@ -46,15 +52,15 @@ function TimerNode({
 
   const reactFlow = useReactFlow();
 
-  const botID = useTelegramBotStore((state) => state.telegramBot!.id);
+  const botID = useRequireTelegramBotID();
 
   const showEditTimerOffcanvas = useTimerOffcanvasStore((state) => state.showOffcanvas);
 
-  const showConfirmModal = useConfirmModalStore((state) => state.setShow);
-  const hideConfirmModal = useConfirmModalStore((state) => state.setHide);
+  const showConfirmModal = useConfirmModalStore((state) => state.showModal);
+  const hideConfirmModal = useConfirmModalStore((state) => state.hideModal);
   const setLoadingConfirmModal = useConfirmModalStore((state) => state.setLoading);
 
-  const handleDuplicate = useNodeDuplicate<Timer>(
+  const handleDuplicate = useNodeDuplicate(
     () => ({
       title: t('duplicateModal.title'),
       text: t('duplicateModal.text'),
@@ -66,14 +72,39 @@ function TimerNode({
       type,
       x: positionAbsoluteX,
       y: positionAbsoluteY,
-      retrieveAPICall: () =>
-        TelegramBotsService.getTimer({ path: { telegramBotId: botID, id: timer.id } }),
-      createAPICall: (data) =>
-        TelegramBotsService.createTimer({ path: { telegramBotId: botID }, body: data }),
-      diagramAPICall: (id) =>
-        TelegramBotsService.getDiagramTimer({ path: { telegramBotId: botID, id } }),
+      blockQueryOptions: queryOptions({
+        ...telegramBotsGetTimerOptions({
+          path: { telegramBotId: botID, id: timer.id },
+        }),
+        staleTime: 1000 * 60 * 5,
+      }),
+      diagramBlockQueryOptions: (id) =>
+        extendedTelegramBotsGetDiagramTimerOptions({
+          path: { telegramBotId: botID, id },
+        }),
+      createBlock: async (data) => {
+        const result = await TelegramBotsService.createTimer({
+          path: { telegramBotId: botID },
+          body: data,
+          throwOnError: true,
+        });
+
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetTimerListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramTimerListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+          refetchType: 'none',
+        });
+
+        return result.data;
+      },
     }),
-    [botID, timer.id, id, positionAbsoluteX, positionAbsoluteY, i18n.language],
+    [i18n.language, id, botID, timer.id, positionAbsoluteX, positionAbsoluteY],
   );
 
   const nodeHandlerProps: Pick<
@@ -105,7 +136,31 @@ function TimerNode({
           return;
         }
 
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetTimerListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetTimerQueryKey({
+            path: { telegramBotId: botID, id: timer.id },
+          }),
+          refetchType: 'none',
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramTimerListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+          refetchType: 'none',
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramTimerQueryKey({
+            path: { telegramBotId: botID, id: timer.id },
+          }),
+        });
+
         reactFlow.setNodes((prevNodes) => prevNodes.filter((node) => node.id !== id));
+
         hideConfirmModal();
         createMessageToast({
           message: t('messages.delete.success'),

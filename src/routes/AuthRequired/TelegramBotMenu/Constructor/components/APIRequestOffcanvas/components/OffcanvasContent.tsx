@@ -1,4 +1,4 @@
-import React, { memo, type ReactElement, useId } from 'react';
+import React, { type ReactElement, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Form } from 'formik';
 
@@ -16,7 +16,7 @@ import FormToggleSection from '../../FormToggleSection';
 import NameBlock from '../../NameBlock';
 
 import { useAPIRequestOffcanvasStore } from '../store';
-import { getBodyBlockOpen } from '../utils';
+import { isBodyMethod } from '../utils';
 
 function OffcanvasContent(): ReactElement {
   const { t } = useTranslation<`${RouteID.TelegramBotMenuConstructor}`, any>(
@@ -38,7 +38,7 @@ function OffcanvasContent(): ReactElement {
           <HeadersBlock className='mb-3' />
           <FormToggleSection
             name='method'
-            getOpen={(field) => getBodyBlockOpen(field.value)}
+            getOpen={(field) => isBodyMethod(field.value)}
           >
             <BodyBlock className='mb-3' />
           </FormToggleSection>
@@ -46,11 +46,11 @@ function OffcanvasContent(): ReactElement {
       </Offcanvas.Body>
       <Offcanvas.Footer className='flex flex-col gap-2'>
         <Button form={formID} type='submit' variant='success' className='w-full'>
-          {t('actionButton', { context: action === 'edit' ? 'edit' : 'add' })}
+          {t('actionButton', { context: action as 'add' | 'edit' })}
         </Button>
       </Offcanvas.Footer>
     </>
   );
 }
 
-export default memo(OffcanvasContent);
+export default OffcanvasContent;

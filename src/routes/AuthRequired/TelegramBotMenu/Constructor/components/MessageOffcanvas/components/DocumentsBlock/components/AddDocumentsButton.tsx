@@ -1,6 +1,8 @@
 import React, { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { useField } from 'formik';
+import { extendedTelegramBotsGetTelegramBotOptions } from 'tanstack-query/queries';
 
 import type { RouteID } from 'routes';
 
@@ -9,6 +11,8 @@ import { createMessageToast } from 'components/ui/ToastContainer';
 
 import MediaPopover from '../../../../MediaPopover';
 import type { ResultData } from '../../../../MediaPopover/types';
+
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
 
 import { useMessageOffcanvasStore } from '../../../store';
 import type { Document, Documents } from '../types';
@@ -24,9 +28,8 @@ function AddDocumentsButton(props: AddDocumentsButtonProps): ReactElement {
     { keyPrefix: 'messageOffcanvas.documentsBlock.addDocumentsButton' },
   );
 
-  const getRemainingStorageSize = useMessageOffcanvasStore(
-    (state) => state.getRemainingStorageSize,
-  );
+  const botID = useRequireTelegramBotID();
+
   const setUsedStorageSize = useMessageOffcanvasStore(
     (state) => state.setUsedStorageSize,
   );
@@ -34,11 +37,17 @@ function AddDocumentsButton(props: AddDocumentsButtonProps): ReactElement {
   const [{ value: documents }, _meta, { setValue: setDocuments }] =
     useField<Documents>('documents');
 
+  const { data: botStorageSize } = useSuspenseQuery({
+    ...extendedTelegramBotsGetTelegramBotOptions({ path: { id: botID } }),
+    select: (data) => data.storage_size,
+  });
+
   function handleAdd({ files, url }: ResultData): void {
     if (files && files.length) {
       const newDocuments: File[] = files;
 
-      let availableStorageSize: number = getRemainingStorageSize();
+      let availableStorageSize: number =
+        botStorageSize - useMessageOffcanvasStore.getState().usedStorageSize;
       let newDocumentsTotalSize: number = 0;
 
       setDocuments([

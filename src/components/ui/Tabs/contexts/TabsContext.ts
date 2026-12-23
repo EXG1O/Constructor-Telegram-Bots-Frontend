@@ -1,7 +1,9 @@
 import { createContext } from 'react';
 
+import type { Size } from '../types';
+
 export interface TabsContextProps {
-  size: 'sm' | 'md' | 'lg';
+  size: Size;
   value: string;
   onChange?: (value: string) => void;
 }

@@ -1,31 +1,28 @@
 import { redirect } from 'react-router-dom';
 import i18n from 'i18n';
+import { queryClient } from 'tanstack-query';
 
 import { RouteID } from 'routes';
 
 import { createMessageToast } from 'components/ui/ToastContainer';
 
-import type { Section } from 'api';
-import { InstructionService } from 'api';
-
 import reverse from 'utils/reverse';
 
-export interface LoaderData {
-  sections: Section[];
-}
+import { extendedInstructionGetSectionListOptions } from './queries';
 
-async function loader(): Promise<LoaderData> {
-  const { data, error } = await InstructionService.getSectionList();
-
-  if (error || !data) {
+async function loader(): Promise<null> {
+  try {
+    await queryClient.query(
+      extendedInstructionGetSectionListOptions({ lang: i18n.language }),
+    );
+  } catch {
     createMessageToast({
       message: i18n.t('messages.loader.error'),
       level: 'error',
     });
     throw redirect(reverse(RouteID.Home));
   }
-
-  return { sections: data };
+  return null;
 }
 
 export default loader;

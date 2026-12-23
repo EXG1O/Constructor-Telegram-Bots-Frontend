@@ -7,16 +7,19 @@ import TabsContext, { type TabsContextProps } from './contexts/TabsContext';
 
 import cn from 'utils/cn';
 
+import { DEFAULT_SIZE } from './defaults';
+import type { Size } from './types';
+
 export const tabsVariants = cva(['flex', 'flex-wrap', 'w-full', 'bg-gray-200'], {
   variants: {
     size: {
       sm: ['rounded-sm', 'p-1'],
       md: ['rounded-md', 'p-1.5'],
       lg: ['rounded-lg', 'p-2'],
-    },
+    } satisfies Record<Size, any[]>,
   },
   defaultVariants: {
-    size: 'md',
+    size: DEFAULT_SIZE,
   },
 });
 
@@ -29,7 +32,10 @@ export interface TabsProps
 }
 
 const Tabs = forwardRef<HTMLDivElement, TabsProps>(
-  ({ asChild, size = 'md', value, className, children, onChange, ...props }, ref) => {
+  (
+    { asChild, size = DEFAULT_SIZE, value, className, children, onChange, ...props },
+    ref,
+  ) => {
     const Component = asChild ? Slot : 'div';
 
     const contextValue = useMemo<TabsContextProps>(

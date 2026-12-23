@@ -24,11 +24,6 @@
     "inputPlaceholder": "Поиск"
   },
   "telegramBotContent": {
-    "messages": {
-      "getTelegramBot": {
-        "error": "Не удалось получить данные о Telegram боте."
-      }
-    },
     "table": {
       "addedDate": {
         "header": "Добавлен"
@@ -82,12 +77,14 @@
         "empty": "Вы ещё не добавили временные переменные"
       }
     },
-    "types": {
-      "database": "База данных",
-      "other": "Другие переменные",
-      "system": "Системные переменные",
-      "temporary": "Временные переменные",
-      "user": "Пользовательские переменные"
+    "typeSelect": {
+      "values": {
+        "database": "База данных",
+        "other": "Другие переменные",
+        "system": "Системные переменные",
+        "temporary": "Временные переменные",
+        "user": "Пользовательские переменные"
+      }
     },
     "userVariables": {
       "placeholders": {

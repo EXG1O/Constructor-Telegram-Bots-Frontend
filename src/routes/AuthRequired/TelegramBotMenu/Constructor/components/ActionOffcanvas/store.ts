@@ -2,8 +2,8 @@ import { create } from 'zustand';
 
 export interface StateParams {
   id: number | null;
-  action: 'add' | 'edit';
-  show: boolean;
+  objectAction: 'add' | 'edit';
+  isShow: boolean;
 }
 
 export interface StateActions {
@@ -15,10 +15,10 @@ export type State = StateParams & StateActions;
 
 export const useActionOffcanvasStore = create<State>()((set) => ({
   id: null,
-  action: 'add',
-  show: false,
+  objectAction: 'add',
+  isShow: false,
 
   showOffcanvas: (id) =>
-    set({ id: id ?? null, action: id ? 'edit' : 'add', show: true }),
-  hideOffcanvas: () => set({ id: null, show: false }),
+    set({ id: id ?? null, objectAction: id ? 'edit' : 'add', isShow: true }),
+  hideOffcanvas: () => set({ id: null, isShow: false }),
 }));

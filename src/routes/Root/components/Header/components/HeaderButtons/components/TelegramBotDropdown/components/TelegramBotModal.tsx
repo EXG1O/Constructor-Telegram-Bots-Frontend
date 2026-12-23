@@ -1,9 +1,11 @@
 import React, { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { queryClient } from 'tanstack-query';
+import { extendedTelegramBotsGetTelegramBotOptions } from 'tanstack-query/queries';
 
 import { RouteID } from 'routes';
-import { useTelegramBotStore } from 'routes/AuthRequired/TelegramBotMenu/Root/store';
 
 import { useConfirmModalStore } from 'components/shared/ConfirmModal/store';
 import TelegramBotContent from 'components/shared/TelegramBotContent';
@@ -12,11 +14,29 @@ import Modal, { type ModalProps } from 'components/ui/Modal';
 import Spinner from 'components/ui/Spinner';
 import { createMessageToast } from 'components/ui/ToastContainer';
 
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
+
 import { TelegramBotsService } from 'api';
+import {
+  telegramBotsGetTelegramBotListQueryKey,
+  telegramBotsGetTelegramBotQueryKey,
+} from 'api/client/@tanstack/react-query.gen';
 
 import reverse from 'utils/reverse';
 
+enum Action {
+  Start = 'start',
+  Restart = 'restart',
+  Stop = 'stop',
+}
+
 export interface TelegramBotModalProps extends Omit<ModalProps, 'children'> {}
+
+const ACTION_MAP = {
+  start: TelegramBotsService.postTelegramBotStart,
+  restart: TelegramBotsService.postTelegramBotRestart,
+  stop: TelegramBotsService.postTelegramBotStop,
+} satisfies Record<Action, any>;
 
 function TelegramBotModal({ onHide, ...props }: TelegramBotModalProps): ReactElement {
   const { t } = useTranslation<`${RouteID.Root}`, any>('root', {
@@ -25,23 +45,20 @@ function TelegramBotModal({ onHide, ...props }: TelegramBotModalProps): ReactEle
 
   const navigate = useNavigate();
 
-  const telegramBot = useTelegramBotStore((state) => state.telegramBot!);
-  const setTelegramBot = useTelegramBotStore((state) => state.setTelegramBot);
+  const botID = useRequireTelegramBotID();
 
-  const showConfirmModal = useConfirmModalStore((state) => state.setShow);
-  const hideConfirmModal = useConfirmModalStore((state) => state.setHide);
+  const { data: bot } = useSuspenseQuery(
+    extendedTelegramBotsGetTelegramBotOptions({ path: { id: botID } }),
+  );
+
+  const showConfirmModal = useConfirmModalStore((state) => state.showModal);
+  const hideConfirmModal = useConfirmModalStore((state) => state.hideModal);
   const setLoadingConfirmModal = useConfirmModalStore((state) => state.setLoading);
 
-  async function handleActionClick(
-    action: 'start' | 'restart' | 'stop',
-  ): Promise<void> {
-    const { data, error } = await {
-      start: TelegramBotsService.postTelegramBotStart,
-      restart: TelegramBotsService.postTelegramBotRestart,
-      stop: TelegramBotsService.postTelegramBotStop,
-    }[action]({ path: { id: telegramBot.id } });
+  async function handleActionClick(action: Action): Promise<void> {
+    const { error } = await ACTION_MAP[action]({ path: { id: botID } });
 
-    if (error || !data) {
+    if (error) {
       createMessageToast({
         message: t(`messages.${action}TelegramBot.error`),
         level: 'error',
@@ -49,7 +66,15 @@ function TelegramBotModal({ onHide, ...props }: TelegramBotModalProps): ReactEle
       return;
     }
 
-    setTelegramBot(data);
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: telegramBotsGetTelegramBotListQueryKey(),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: telegramBotsGetTelegramBotQueryKey({ path: { id: botID } }),
+      }),
+    ]);
+
     createMessageToast({
       message: t(`messages.${action}TelegramBot.success`),
       level: 'info',
@@ -64,7 +89,7 @@ function TelegramBotModal({ onHide, ...props }: TelegramBotModalProps): ReactEle
         setLoadingConfirmModal(true);
 
         const { error } = await TelegramBotsService.deleteTelegramBot({
-          path: { id: telegramBot.id },
+          path: { id: botID },
         });
 
         if (error) {
@@ -76,13 +101,20 @@ function TelegramBotModal({ onHide, ...props }: TelegramBotModalProps): ReactEle
           return;
         }
 
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetTelegramBotListQueryKey(),
+        });
+        queryClient.removeQueries({
+          queryKey: telegramBotsGetTelegramBotQueryKey({ path: { id: botID } }),
+        });
+
         hideConfirmModal();
         onHide?.();
-        navigate(reverse(RouteID.TelegramBots));
         createMessageToast({
           message: t('messages.deleteTelegramBot.success'),
           level: 'success',
         });
+        navigate(reverse(RouteID.TelegramBots));
       },
       onCancel: null,
     });
@@ -93,36 +125,32 @@ function TelegramBotModal({ onHide, ...props }: TelegramBotModalProps): ReactEle
       <Modal.Content>
         <Modal.Header closeButton>
           <Modal.Title>
-            <a
-              href={`https://t.me/${telegramBot.username}`}
-              rel='noreferrer'
-              target='_blank'
-            >
-              {telegramBot.username}
+            <a href={`https://t.me/${bot.username}`} rel='noreferrer' target='_blank'>
+              {bot.username}
             </a>
           </Modal.Title>
         </Modal.Header>
         <Modal.Body asChild>
-          <TelegramBotContent telegramBot={telegramBot} onChange={setTelegramBot} />
+          <TelegramBotContent initialBot={bot} />
         </Modal.Body>
         <Modal.Footer className='flex gap-4 max-sm:flex-wrap'>
-          {telegramBot.is_loading ? (
+          {bot.is_loading ? (
             <Button variant='secondary' disabled className='max-sm:flex-auto sm:w-full'>
               <Spinner size='xs' />
             </Button>
-          ) : telegramBot.is_enabled ? (
+          ) : bot.is_enabled ? (
             <>
               <Button
                 variant='danger'
                 className='max-sm:flex-auto sm:w-full'
-                onClick={() => handleActionClick('stop')}
+                onClick={() => handleActionClick(Action.Stop)}
               >
                 {t('stopButton')}
               </Button>
               <Button
                 variant='success'
                 className='max-sm:flex-auto sm:w-full'
-                onClick={() => handleActionClick('restart')}
+                onClick={() => handleActionClick(Action.Restart)}
               >
                 {t('restartButton')}
               </Button>
@@ -131,7 +159,7 @@ function TelegramBotModal({ onHide, ...props }: TelegramBotModalProps): ReactEle
             <Button
               variant='success'
               className='max-sm:flex-auto sm:w-full'
-              onClick={() => handleActionClick('start')}
+              onClick={() => handleActionClick(Action.Start)}
             >
               {t('startButton')}
             </Button>

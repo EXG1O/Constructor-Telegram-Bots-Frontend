@@ -9,10 +9,9 @@ import SelectFeedback, {
   type SelectFeedbackProps,
 } from 'components/shared/SelectFeedback';
 
-import { defaultPart } from '../PartItem/defaults';
+import { DEFAULT_PART } from '../PartItem/defaults';
 import type { Part } from '../PartItem/types';
 
-import type { FormValues } from '../../../..';
 import type { Parts } from '../../types';
 import type { NextPartOperator } from './types';
 
@@ -34,10 +33,7 @@ function NextPartOperatorSelect({
     { keyPrefix: 'conditionOffcanvas.partsBlock.nextPartOperatorSelect' },
   );
 
-  function handleChange(
-    form: FormikProps<FormValues>,
-    event: ChangeEvent<HTMLSelectElement>,
-  ) {
+  function handleChange(form: FormikProps<any>, event: ChangeEvent<HTMLSelectElement>) {
     const field = form.getFieldProps<Parts>('parts');
     form.setFieldValue(
       field.name,
@@ -48,7 +44,7 @@ function NextPartOperatorSelect({
         if (operator === 'null') {
           draft.splice(draft.length - 1, 1);
         } else if (part.next_part_operator === 'null') {
-          draft.push(defaultPart);
+          draft.push(DEFAULT_PART);
         }
 
         part.next_part_operator = operator;

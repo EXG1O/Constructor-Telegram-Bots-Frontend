@@ -66,7 +66,7 @@ export interface MessageToastProps
   onClose?: () => void;
 }
 
-const iconMap: Record<
+const ICON_MAP: Record<
   NonNullable<MessageToastProps['level']>,
   FC<SVGProps<SVGSVGElement>>
 > = {
@@ -88,7 +88,7 @@ function MessageToast({
 }: MessageToastProps): ReactElement {
   level ??= 'info';
 
-  const [show, setShow] = useState(true);
+  const [isShow, setShow] = useState<boolean>(true);
 
   function handleOpenChange(open: boolean): void {
     setShow(open);
@@ -105,12 +105,12 @@ function MessageToast({
     }
   }
 
-  const Icon: FC<SVGProps<SVGSVGElement>> = iconMap[level];
+  const Icon: FC<SVGProps<SVGSVGElement>> = ICON_MAP[level];
 
   return (
     <Toast
       {...props}
-      open={show}
+      open={isShow}
       duration={timeout}
       className={cn(messageToastVariants({ level, className }))}
       onOpenChange={handleOpenChange}

@@ -18,7 +18,7 @@ const ToolbarLinkButton = forwardRef<HTMLButtonElement, ToolbarLinkButtonProps>(
   ({ children, onClick, ...props }, ref) => {
     const quillInstance = useRichInputStore((state) => state.quill);
 
-    const [show, setShow] = useState<boolean>(false);
+    const [isShow, setShow] = useState<boolean>(false);
     const [mode, setMode] = useState<'view' | 'edit'>('view');
     const [value, setValue] = useState<string>('');
 
@@ -31,7 +31,7 @@ const ToolbarLinkButton = forwardRef<HTMLButtonElement, ToolbarLinkButtonProps>(
     }
 
     function handleTriggerClick(_event: React.MouseEvent<HTMLButtonElement>): void {
-      if (!show) {
+      if (!isShow) {
         const quill = getQuill();
         const range = quill.selection.lastRange;
 
@@ -50,7 +50,7 @@ const ToolbarLinkButton = forwardRef<HTMLButtonElement, ToolbarLinkButtonProps>(
         }
       }
 
-      setShow(!show);
+      setShow(!isShow);
     }
 
     function handleConfirmClick(): void {
@@ -76,7 +76,7 @@ const ToolbarLinkButton = forwardRef<HTMLButtonElement, ToolbarLinkButtonProps>(
     }
 
     return (
-      <Popover open={show} onOpenChange={setShow}>
+      <Popover open={isShow} onOpenChange={setShow}>
         <Popover.Trigger asChild>
           <ToolbarButton
             {...props}

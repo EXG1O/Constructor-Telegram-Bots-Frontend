@@ -1,7 +1,10 @@
 import React, { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { LocalStorageKey } from 'enums/storage';
+import { queryClient } from 'tanstack-query';
+import { extendedUsersGetUserOptions } from 'tanstack-query/queries';
 
 import { RouteID } from 'routes';
 
@@ -10,24 +13,24 @@ import Button from 'components/ui/Button';
 import Dropdown, { type DropdownProps } from 'components/ui/Dropdown';
 import { createMessageToast } from 'components/ui/ToastContainer';
 
-import { type User, UsersService } from 'api';
+import { UsersService } from 'api';
 
 import reverse from 'utils/reverse';
 
-export interface UserDropdownProps extends Omit<DropdownProps, 'children'> {
-  user: User;
-}
+export interface UserDropdownProps extends Omit<DropdownProps, 'children'> {}
 
-function UserDropdown({ user, ...props }: UserDropdownProps): ReactElement {
+function UserDropdown(props: UserDropdownProps): ReactElement {
   const { t, i18n } = useTranslation<`${RouteID.Root}`, any>('root', {
     keyPrefix: 'header.userDropdown',
   });
 
+  const { data: user } = useSuspenseQuery(extendedUsersGetUserOptions());
+
   const location = useLocation();
   const navigate = useNavigate();
 
-  const showConfirmModal = useConfirmModalStore((state) => state.setShow);
-  const hideConfirmModal = useConfirmModalStore((state) => state.setHide);
+  const showConfirmModal = useConfirmModalStore((state) => state.showModal);
+  const hideConfirmModal = useConfirmModalStore((state) => state.hideModal);
   const setLoadingConfirmModal = useConfirmModalStore((state) => state.setLoading);
 
   function handleLogoutClick(): void {
@@ -50,13 +53,14 @@ function UserDropdown({ user, ...props }: UserDropdownProps): ReactElement {
 
         window.localStorage.removeItem(LocalStorageKey.RefreshToken);
         window.localStorage.removeItem(LocalStorageKey.AccessToken);
+        queryClient.removeQueries();
 
         hideConfirmModal();
-        navigate(reverse(RouteID.Home));
         createMessageToast({
           message: t('messages.logout.success'),
           level: 'success',
         });
+        navigate(reverse(RouteID.Home));
       },
       onCancel: null,
     });

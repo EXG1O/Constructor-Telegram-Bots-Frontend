@@ -1,13 +1,9 @@
 import { useContext } from 'react';
 
-import TelegramBotVariablesPopoverContext, {
-  type TelegramBotVariablesPopoverContextProps,
-} from '../contexts/TelegramBotVariablesPopoverContext';
+import TelegramBotVariablesPopoverContext from '../contexts/TelegramBotVariablesPopoverContext';
 
-function useTelegramBotVariablesPopover(): TelegramBotVariablesPopoverContextProps {
-  const context = useContext<TelegramBotVariablesPopoverContextProps | undefined>(
-    TelegramBotVariablesPopoverContext,
-  );
+function useTelegramBotVariablesPopover() {
+  const context = useContext(TelegramBotVariablesPopoverContext);
 
   if (context === undefined) {
     throw new Error(

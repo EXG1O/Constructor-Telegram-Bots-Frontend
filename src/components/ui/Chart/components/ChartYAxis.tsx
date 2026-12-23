@@ -4,13 +4,13 @@ import type { AxisDomain } from 'recharts/types/util/types';
 
 export interface ChartYAxisProps extends Omit<YAxisProps, 'stroke'> {}
 
-export const defaultDomain: AxisDomain = ['dataMin', 'dataMax'];
+export const DEFAULT_DOMAIN: AxisDomain = ['dataMin', 'dataMax'];
 
 const ChartYAxis = forwardRef<YAxis, ChartYAxisProps>((props, ref) => {
   return (
     <YAxis
       width='auto'
-      domain={defaultDomain}
+      domain={DEFAULT_DOMAIN}
       stroke='var(--color-foreground)'
       {...props}
       ref={ref}

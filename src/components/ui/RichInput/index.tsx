@@ -7,23 +7,9 @@ import RichInputToolbar from './components/RichInputToolbar';
 
 import { RichInputStoreProvider, type StoreProps } from './store';
 
-export type Size = 'sm' | 'md' | 'lg';
-
 export interface RichInputProps extends StoreProps {
   children?: ReactNode;
 }
-
-export const DEFAULT_SIZE: Size = 'md';
-export const DEFAULT_FORMATS: string[] = [
-  'bold',
-  'italic',
-  'underline',
-  'strike',
-  'link',
-  'code',
-  'code-block',
-  'blockquote',
-];
 
 function RichInput({ children, ...storeProps }: RichInputProps): ReactElement {
   return (

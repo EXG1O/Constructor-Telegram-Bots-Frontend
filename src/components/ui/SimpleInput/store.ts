@@ -1,9 +1,10 @@
 import type { InputHTMLAttributes } from 'react';
 import { createStore } from 'zustand';
 
-import { DEFAULT_SIZE, type Size } from '.';
-
 import createZustandContext, { type BaseState } from 'utils/createZustandContext';
+
+import { DEFAULT_SIZE } from './defaults';
+import type { Size } from './types';
 
 export interface StateData extends Pick<
   InputHTMLAttributes<HTMLInputElement>,
@@ -13,11 +14,11 @@ export interface StateData extends Pick<
   invalid: boolean;
   value: string;
 
-  onChange?: (value: StateData['value']) => void;
+  onChange?: (value: string) => void;
 }
 
 export interface StateActions {
-  setValue: (value: StateData['value']) => void;
+  setValue: (value: string) => void;
 }
 
 export type State = BaseState<StoreProps> & StateData & StateActions;

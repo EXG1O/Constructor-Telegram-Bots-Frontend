@@ -19,7 +19,7 @@ const CarouselPrevButton = forwardRef<HTMLButtonElement, CarouselPrevButtonProps
     }
 
     function handleScroll(api: EmblaAPI): void {
-      api?.scrollPrev();
+      api.scrollPrev();
     }
 
     return (

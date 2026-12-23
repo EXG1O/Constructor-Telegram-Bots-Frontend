@@ -1,3 +1,3 @@
 import type { NextPartOperator } from './types';
 
-export const defaultNextPartOperator: NextPartOperator = 'null';
+export const DEFAULT_NEXT_PART_OPERATOR: NextPartOperator = 'null';

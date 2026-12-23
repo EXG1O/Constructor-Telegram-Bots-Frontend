@@ -5,7 +5,7 @@ import { useSimpleInputStore } from 'components/ui/SimpleInput/store';
 
 import cn from 'utils/cn';
 
-import type { Size } from '../../..';
+import type { Size } from '../../../types';
 
 export interface ToolbarButtonProps extends Omit<IconButtonProps, 'size'> {}
 

@@ -1,68 +1,53 @@
 import React, { lazy, type ReactElement, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useQuery, type UseQueryOptions } from '@tanstack/react-query';
 
 import type { RouteID } from 'routes';
-import { useTelegramBotStore } from 'routes/AuthRequired/TelegramBotMenu/Root/store';
 
 import Modal, { type ModalProps } from 'components/ui/Modal';
 import Spinner from 'components/ui/Spinner';
-import { createMessageToast } from 'components/ui/ToastContainer';
 
-import { TelegramBotsService } from 'api';
-import type { RequestResult } from 'api/client/client';
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
+
+import { telegramBotsGetUserTimelineStatsOptions } from 'api/client/@tanstack/react-query.gen';
 
 const ChartBlock = lazy(() => import('./components/ChartBlock'));
 
 export interface StatsModalProps extends Omit<ModalProps, 'children'> {}
 
-function StatsModal(props: StatsModalProps): ReactElement {
+const DEFAULT_QUERY_OPTIONS: Partial<UseQueryOptions<any, any, any, any>> = {
+  staleTime: 1000 * 60 * 15,
+  notifyOnChangeProps: ['data', 'isLoading'],
+};
+
+function StatsModal({ show: isShow, ...props }: StatsModalProps): ReactElement {
   const { t } = useTranslation<`${RouteID.Root}`, any>('root', {
     keyPrefix: 'header.telegramBotDropdown.statsModal',
   });
 
-  const telegramBotID = useTelegramBotStore((state) => state.telegramBot!.id);
+  const botID = useRequireTelegramBotID();
 
-  async function getData(
-    api: () => RequestResult<any[], any, false>,
-    errorMessage: string,
-  ): Promise<any[] | null> {
-    const { data, error } = await api();
-
-    if (error || !data) {
-      createMessageToast({
-        message: errorMessage,
-        level: 'error',
-      });
-      return null;
-    }
-
-    return data;
-  }
-
-  async function getNewUsersStatsData(): Promise<any[] | null> {
-    return getData(
-      () =>
-        TelegramBotsService.getUserTimelineStats({
-          path: { telegramBotId: telegramBotID },
-          query: { field: 'activated_date', days: 90 },
-        }),
-      t('messages.getNewUsersStats.error'),
-    );
-  }
-
-  async function getUsersLastActivityStatsData(): Promise<any[] | null> {
-    return getData(
-      () =>
-        TelegramBotsService.getUserTimelineStats({
-          path: { telegramBotId: telegramBotID },
-          query: { field: 'last_activity_date', days: 90 },
-        }),
-      t('messages.getUsersLastActivityStats.error'),
-    );
-  }
+  const baseQueryOptions: Partial<UseQueryOptions<any, any, any, any>> = {
+    ...DEFAULT_QUERY_OPTIONS,
+    enabled: isShow,
+  };
+  const newUsersStatsQuery = useQuery({
+    ...baseQueryOptions,
+    ...telegramBotsGetUserTimelineStatsOptions({
+      path: { telegramBotId: botID },
+      query: { field: 'activated_date', days: 90 },
+    }),
+  });
+  const usersLastActivityStatsQuery = useQuery({
+    ...baseQueryOptions,
+    ...telegramBotsGetUserTimelineStatsOptions({
+      path: { telegramBotId: botID },
+      query: { field: 'last_activity_date', days: 90 },
+    }),
+  });
 
   return (
-    <Modal {...props}>
+    <Modal {...props} show={isShow}>
       <Modal.Content>
         <Modal.Header closeButton>
           <Modal.Title>{t('title')}</Modal.Title>
@@ -71,11 +56,13 @@ function StatsModal(props: StatsModalProps): ReactElement {
           <Suspense fallback={<Spinner className='self-center' />}>
             <ChartBlock
               title={t('newUsersChart.title')}
-              getData={getNewUsersStatsData}
+              data={newUsersStatsQuery.data}
+              loading={newUsersStatsQuery.isLoading}
             />
             <ChartBlock
               title={t('usersLastActivityChart.title')}
-              getData={getUsersLastActivityStatsData}
+              data={usersLastActivityStatsQuery.data}
+              loading={usersLastActivityStatsQuery.isLoading}
             />
           </Suspense>
         </Modal.Body>

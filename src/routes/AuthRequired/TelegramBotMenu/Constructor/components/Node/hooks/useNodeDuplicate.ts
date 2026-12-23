@@ -1,16 +1,20 @@
 import { useCallback } from 'react';
+import type { QueryExecuteOptions } from '@tanstack/react-query';
 import { type Node, useReactFlow } from '@xyflow/react';
+import { queryClient } from 'tanstack-query';
 
 import { useConfirmModalStore } from 'components/shared/ConfirmModal/store';
 import { createMessageToast } from 'components/ui/ToastContainer';
 
 import type { Block, DiagramBlock } from 'api';
-import type { RequestResult } from 'api/client/client';
 
 import type { NodeType } from '../../../enums';
 import { convertDiagramBlockToNode } from '../../../utils/nodes';
 
-export interface NodeDuplicateOptions<TBlock extends Block> {
+export interface NodeDuplicateOptions<
+  TBlock extends Block,
+  TDiagramBlock extends DiagramBlock,
+> {
   title: string;
   text: string;
   messages: {
@@ -22,19 +26,21 @@ export interface NodeDuplicateOptions<TBlock extends Block> {
   suffix?: string;
   x: number;
   y: number;
-  retrieveAPICall: () => RequestResult<{ 200: TBlock }, any, false>;
-  createAPICall: (data: TBlock) => RequestResult<{ 201: TBlock }, any, false>;
-  diagramAPICall: (id: number) => RequestResult<{ 200: DiagramBlock }, any, false>;
+  blockQueryOptions: QueryExecuteOptions<TBlock, any, TBlock, TBlock, any>;
+  diagramBlockQueryOptions: (
+    id: number,
+  ) => QueryExecuteOptions<TDiagramBlock, any, TDiagramBlock, TDiagramBlock, any>;
+  createBlock: (data: TBlock) => Promise<TBlock>;
 }
 
-function useNodeDuplicate<TBlock extends Block>(
-  factory: () => NodeDuplicateOptions<TBlock>,
+function useNodeDuplicate<TBlock extends Block, TDiagramBlock extends DiagramBlock>(
+  factory: () => NodeDuplicateOptions<TBlock, TDiagramBlock>,
   deps: React.DependencyList,
 ): () => void {
   const reactFlow = useReactFlow();
 
-  const showConfirmModal = useConfirmModalStore((state) => state.setShow);
-  const hideConfirmModal = useConfirmModalStore((state) => state.setHide);
+  const showConfirmModal = useConfirmModalStore((state) => state.showModal);
+  const hideConfirmModal = useConfirmModalStore((state) => state.hideModal);
   const setLoadingConfirmModal = useConfirmModalStore((state) => state.setLoading);
 
   return useCallback(() => {
@@ -47,9 +53,9 @@ function useNodeDuplicate<TBlock extends Block>(
       suffix,
       x,
       y,
-      retrieveAPICall,
-      createAPICall,
-      diagramAPICall,
+      blockQueryOptions,
+      diagramBlockQueryOptions,
+      createBlock,
     } = factory();
 
     showConfirmModal({
@@ -58,26 +64,26 @@ function useNodeDuplicate<TBlock extends Block>(
       onConfirm: async () => {
         setLoadingConfirmModal(true);
 
-        const handleError = () => {
+        let newDiagramBlock: TDiagramBlock;
+
+        try {
+          const sourceBlock: TBlock = await queryClient.query(blockQueryOptions);
+          const newBlock: TBlock = await createBlock({
+            ...sourceBlock,
+            name: sourceBlock.name + (suffix ?? ' (Duplicate)'),
+            x: x + 50,
+            y: y + 50,
+          });
+          newDiagramBlock = await queryClient.query(
+            diagramBlockQueryOptions(newBlock.id),
+          );
+        } catch {
           setLoadingConfirmModal(false);
           createMessageToast({ message: messages.error, level: 'error' });
-        };
+          return;
+        }
 
-        const retrieveResult = await retrieveAPICall();
-        if (retrieveResult.error || !retrieveResult.data) return handleError();
-
-        const createResult = await createAPICall({
-          ...retrieveResult.data,
-          name: retrieveResult.data.name + (suffix ?? ' (Duplicate)'),
-          x: x + 50,
-          y: y + 50,
-        });
-        if (createResult.error || !createResult.data) return handleError();
-
-        const diagramResult = await diagramAPICall(createResult.data.id);
-        if (diagramResult.error || !diagramResult.data) return handleError();
-
-        const newNode: Node = convertDiagramBlockToNode(type, diagramResult.data);
+        const newNode: Node = convertDiagramBlockToNode(type, newDiagramBlock);
 
         reactFlow.addNodes(newNode);
         reactFlow.fitView({

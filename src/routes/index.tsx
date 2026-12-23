@@ -1,4 +1,4 @@
-import type { RouteObject } from 'react-router-dom';
+import { createBrowserRouter, type RouteObject } from 'react-router-dom';
 
 import ErrorBoundary from './ErrorBoundary';
 
@@ -35,21 +35,14 @@ export const routes: RouteObject[] = [
         loader: loader.default,
       };
     },
-    shouldRevalidate: () => true,
     children: [
       {
         id: RouteID.Login,
         path: 'login/',
         async lazy() {
-          const [component, loader] = await Promise.all([
-            await import('./Login'),
-            await import('./Login/loader'),
-          ]);
+          const loader = await import('./Login/loader');
 
-          return {
-            Component: component.default,
-            loader: loader.default,
-          };
+          return { loader: loader.default };
         },
       },
       {
@@ -114,9 +107,9 @@ export const routes: RouteObject[] = [
       },
       {
         async lazy() {
-          const module = await import('./AuthRequired/Root');
+          const loader = await import('./AuthRequired/Root/loader');
 
-          return { Component: module.default };
+          return { loader: loader.default };
         },
         children: [
           {
@@ -234,3 +227,5 @@ export const routes: RouteObject[] = [
     ],
   },
 ];
+
+export const router = createBrowserRouter(routes);

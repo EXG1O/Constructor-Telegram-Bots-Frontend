@@ -1,5 +1,6 @@
 import React, { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import formatDate from 'i18n/formatDate';
 import type { TOptions } from 'i18next';
 
@@ -12,6 +13,8 @@ import useLegalRouteLoaderData from './hooks/useLegalRouteLoaderData';
 
 import type { DocumentType } from 'api';
 
+import { extendedLegalGetDocumentOptions } from './queries';
+
 interface StrictTOptions extends TOptions {
   context: `${DocumentType.TermsOfService | DocumentType.PrivacyPolicy}`;
 }
@@ -19,7 +22,10 @@ interface StrictTOptions extends TOptions {
 function Legal(): ReactElement {
   const { t } = useTranslation<`${RouteID.Legal}`, any>('legal');
 
-  const { type, document } = useLegalRouteLoaderData();
+  const { type } = useLegalRouteLoaderData();
+  const { data: document } = useSuspenseQuery(
+    extendedLegalGetDocumentOptions({ path: { type } }),
+  );
 
   const title: string = t<string, StrictTOptions, string, StrictTOptions>('title', {
     context: type as DocumentType,

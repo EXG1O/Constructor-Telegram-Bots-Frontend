@@ -11,12 +11,12 @@ export interface ModalBodyProps extends HTMLAttributes<HTMLDivElement> {
 
 const ModalBody = forwardRef<HTMLDivElement, ModalBodyProps>(
   ({ asChild, className, ...props }, ref) => {
-    const { loading } = useModal();
+    const { loading: isLoading } = useModal();
 
     const Component = asChild ? Slot : 'div';
 
     return (
-      !loading && (
+      !isLoading && (
         <Component ref={ref} {...props} className={cn('flex-auto', className)} />
       )
     );

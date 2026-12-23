@@ -1,6 +1,6 @@
 import type { Interval, IntervalBlockFormValues } from './types';
 
-export const defaultInterval: Interval = '';
-export const defaultIntervalBlockFormValues: IntervalBlockFormValues = {
-  interval: defaultInterval,
+export const DEFAULT_INTERVAL: Interval = '';
+export const DEFAULT_INTERVAL_BLOCK_FORM_VALUES: IntervalBlockFormValues = {
+  interval: DEFAULT_INTERVAL,
 };

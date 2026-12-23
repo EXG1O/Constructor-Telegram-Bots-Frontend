@@ -1,13 +1,14 @@
 import React, { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { queryOptions } from '@tanstack/react-query';
 import {
   type Node as RFNode,
   type NodeProps as RFNodeProps,
   useReactFlow,
 } from '@xyflow/react';
+import { queryClient } from 'tanstack-query';
 
 import type { RouteID } from 'routes';
-import { useTelegramBotStore } from 'routes/AuthRequired/TelegramBotMenu/Root/store';
 
 import { useConfirmModalStore } from 'components/shared/ConfirmModal/store';
 import { createMessageToast } from 'components/ui/ToastContainer';
@@ -15,6 +16,8 @@ import { createMessageToast } from 'components/ui/ToastContainer';
 import { useActionOffcanvasStore } from './ActionOffcanvas/store';
 import Node from './Node';
 import type { NodeHandleProps } from './Node/components/NodeHandle';
+
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
 
 import useNodeDuplicate from './Node/hooks/useNodeDuplicate';
 
@@ -24,11 +27,19 @@ import {
   type DiagramAction,
   TelegramBotsService,
 } from 'api';
+import {
+  telegramBotsGetActionListQueryKey,
+  telegramBotsGetActionOptions,
+  telegramBotsGetActionQueryKey,
+  telegramBotsGetDiagramActionListQueryKey,
+  telegramBotsGetDiagramActionQueryKey,
+} from 'api/client/@tanstack/react-query.gen';
 
 import type { NodeType } from '../enums';
+import { extendedTelegramBotsGetDiagramActionOptions } from '../queries';
 
 export interface ActionNodeProps extends RFNodeProps<
-  RFNode<Omit<DiagramAction, 'x' | 'y' | 'source_connections'>, typeof NodeType.Action>
+  RFNode<DiagramAction, typeof NodeType.Action>
 > {}
 
 function ActionNode({
@@ -45,17 +56,17 @@ function ActionNode({
 
   const reactFlow = useReactFlow();
 
-  const botID = useTelegramBotStore((state) => state.telegramBot!.id);
+  const botID = useRequireTelegramBotID();
 
   const showEditActionOffcanvas = useActionOffcanvasStore(
     (state) => state.showOffcanvas,
   );
 
-  const showConfirmModal = useConfirmModalStore((state) => state.setShow);
-  const hideConfirmModal = useConfirmModalStore((state) => state.setHide);
+  const showConfirmModal = useConfirmModalStore((state) => state.showModal);
+  const hideConfirmModal = useConfirmModalStore((state) => state.hideModal);
   const setLoadingConfirmModal = useConfirmModalStore((state) => state.setLoading);
 
-  const handleDuplicate = useNodeDuplicate<Action>(
+  const handleDuplicate = useNodeDuplicate<Action, DiagramAction>(
     () => ({
       title: t('duplicateModal.title'),
       text: t('duplicateModal.text'),
@@ -67,19 +78,37 @@ function ActionNode({
       type,
       x: positionAbsoluteX,
       y: positionAbsoluteY,
-      retrieveAPICall: () =>
-        TelegramBotsService.getAction({
+      blockQueryOptions: queryOptions({
+        ...telegramBotsGetActionOptions({
           path: { telegramBotId: botID, id: action.id },
         }),
-      createAPICall: (data) =>
-        TelegramBotsService.createAction({
-          path: { telegramBotId: botID },
-          body: data,
-        }),
-      diagramAPICall: (id) =>
-        TelegramBotsService.getDiagramAction({
+        staleTime: 1000 * 60 * 5,
+      }),
+      diagramBlockQueryOptions: (id) =>
+        extendedTelegramBotsGetDiagramActionOptions({
           path: { telegramBotId: botID, id },
         }),
+      createBlock: async (data) => {
+        const result = await TelegramBotsService.createAction({
+          path: { telegramBotId: botID },
+          body: data,
+          throwOnError: true,
+        });
+
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetActionListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramActionListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+          refetchType: 'none',
+        });
+
+        return result.data;
+      },
     }),
     [i18n.language, id, botID, action.id, positionAbsoluteX, positionAbsoluteY],
   );
@@ -113,7 +142,31 @@ function ActionNode({
           return;
         }
 
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetActionListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetActionQueryKey({
+            path: { telegramBotId: botID, id: action.id },
+          }),
+          refetchType: 'none',
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramActionListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+          refetchType: 'none',
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramActionQueryKey({
+            path: { telegramBotId: botID, id: action.id },
+          }),
+        });
+
         reactFlow.setNodes((prevNodes) => prevNodes.filter((node) => node.id !== id));
+
         hideConfirmModal();
         createMessageToast({
           message: t('messages.delete.success'),

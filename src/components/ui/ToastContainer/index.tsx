@@ -17,8 +17,8 @@ function ToastContainer(): ReactElement {
         hotkey={[]}
         label='Notifications'
         className={cn(
-          'fixed',
           Z_INDEX.TOAST_CONTAINER,
+          'fixed',
           'right-0',
           'bottom-0',
           'flex',

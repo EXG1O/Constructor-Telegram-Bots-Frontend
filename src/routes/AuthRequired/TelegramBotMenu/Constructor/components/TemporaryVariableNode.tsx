@@ -1,13 +1,14 @@
 import React, { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { queryOptions } from '@tanstack/react-query';
 import {
   type Node as RFNode,
   type NodeProps as RFNodeProps,
   useReactFlow,
 } from '@xyflow/react';
+import { queryClient } from 'tanstack-query';
 
 import type { RouteID } from 'routes';
-import { useTelegramBotStore } from 'routes/AuthRequired/TelegramBotMenu/Root/store';
 
 import { useConfirmModalStore } from 'components/shared/ConfirmModal/store';
 import { createMessageToast } from 'components/ui/ToastContainer';
@@ -16,22 +17,28 @@ import Node from './Node';
 import type { NodeHandleProps } from './Node/components/NodeHandle';
 import { useTemporaryVariableOffcanvasStore } from './TemporaryVariableOffcanvas/store';
 
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
+
 import useNodeDuplicate from './Node/hooks/useNodeDuplicate';
 
 import {
   ConnectionHandlePosition,
   type DiagramTemporaryVariable,
   TelegramBotsService,
-  type TemporaryVariable,
 } from 'api';
+import {
+  telegramBotsGetDiagramTemporaryVariableListQueryKey,
+  telegramBotsGetDiagramTemporaryVariableQueryKey,
+  telegramBotsGetTemporaryVariableListQueryKey,
+  telegramBotsGetTemporaryVariableOptions,
+  telegramBotsGetTemporaryVariableQueryKey,
+} from 'api/client/@tanstack/react-query.gen';
 
 import type { NodeType } from '../enums';
+import { extendedTelegramBotsGetDiagramTemporaryVariableOptions } from '../queries';
 
 export interface TemporaryVariableNodeProps extends RFNodeProps<
-  RFNode<
-    Omit<DiagramTemporaryVariable, 'x' | 'y' | 'source_connections'>,
-    typeof NodeType.TemporaryVariable
-  >
+  RFNode<DiagramTemporaryVariable, typeof NodeType.TemporaryVariable>
 > {}
 
 function TemporaryVariableNode({
@@ -48,17 +55,17 @@ function TemporaryVariableNode({
 
   const reactFlow = useReactFlow();
 
-  const telegramBotID = useTelegramBotStore((state) => state.telegramBot!.id);
+  const botID = useRequireTelegramBotID();
 
   const showEditTemporaryVariableOffcanvas = useTemporaryVariableOffcanvasStore(
     (state) => state.showOffcanvas,
   );
 
-  const showConfirmModal = useConfirmModalStore((state) => state.setShow);
-  const hideConfirmModal = useConfirmModalStore((state) => state.setHide);
+  const showConfirmModal = useConfirmModalStore((state) => state.showModal);
+  const hideConfirmModal = useConfirmModalStore((state) => state.hideModal);
   const setLoadingConfirmModal = useConfirmModalStore((state) => state.setLoading);
 
-  const handleDuplicate = useNodeDuplicate<TemporaryVariable>(
+  const handleDuplicate = useNodeDuplicate(
     () => ({
       title: t('duplicateModal.title'),
       text: t('duplicateModal.text'),
@@ -71,21 +78,39 @@ function TemporaryVariableNode({
       suffix: '_DUPLICATE',
       x: positionAbsoluteX,
       y: positionAbsoluteY,
-      retrieveAPICall: () =>
-        TelegramBotsService.getTemporaryVariable({
-          path: { telegramBotId: telegramBotID, id: variable.id },
+      blockQueryOptions: queryOptions({
+        ...telegramBotsGetTemporaryVariableOptions({
+          path: { telegramBotId: botID, id: variable.id },
         }),
-      createAPICall: (data) =>
-        TelegramBotsService.createTemporaryVariable({
-          path: { telegramBotId: telegramBotID },
+        staleTime: 1000 * 60 * 5,
+      }),
+      diagramBlockQueryOptions: (id) =>
+        extendedTelegramBotsGetDiagramTemporaryVariableOptions({
+          path: { telegramBotId: botID, id },
+        }),
+      createBlock: async (data) => {
+        const result = await TelegramBotsService.createTemporaryVariable({
+          path: { telegramBotId: botID },
           body: data,
-        }),
-      diagramAPICall: (id) =>
-        TelegramBotsService.getDiagramTemporaryVariable({
-          path: { telegramBotId: telegramBotID, id },
-        }),
+          throwOnError: true,
+        });
+
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetTemporaryVariableListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramTemporaryVariableListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+          refetchType: 'none',
+        });
+
+        return result.data;
+      },
     }),
-    [variable.id, id, positionAbsoluteX, positionAbsoluteY, i18n.language],
+    [i18n.language, id, botID, variable.id, positionAbsoluteX, positionAbsoluteY],
   );
 
   const nodeHandlerProps: Pick<
@@ -105,7 +130,7 @@ function TemporaryVariableNode({
         setLoadingConfirmModal(true);
 
         const { error } = await TelegramBotsService.deleteTemporaryVariable({
-          path: { telegramBotId: telegramBotID, id: variable.id },
+          path: { telegramBotId: botID, id: variable.id },
         });
 
         if (error) {
@@ -117,7 +142,31 @@ function TemporaryVariableNode({
           return;
         }
 
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetTemporaryVariableListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetTemporaryVariableQueryKey({
+            path: { telegramBotId: botID, id: variable.id },
+          }),
+          refetchType: 'none',
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramTemporaryVariableListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+          refetchType: 'none',
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramTemporaryVariableQueryKey({
+            path: { telegramBotId: botID, id: variable.id },
+          }),
+        });
+
         reactFlow.setNodes((prevNodes) => prevNodes.filter((node) => node.id !== id));
+
         hideConfirmModal();
         createMessageToast({
           message: t('messages.delete.success'),

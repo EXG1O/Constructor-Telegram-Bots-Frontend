@@ -1,4 +1,4 @@
-import React, { forwardRef, useEffect, useState } from 'react';
+import React, { forwardRef } from 'react';
 import formatDate from 'i18n/formatDate';
 
 import Block, { type BlockProps } from 'components/ui/Block';
@@ -9,7 +9,8 @@ import cn from 'utils/cn';
 
 export interface ChartBlockProps extends Omit<BlockProps, 'variant'> {
   title: string;
-  getData: () => Promise<any[] | null>;
+  data?: any[];
+  loading?: boolean;
   xAxisDataKey?: string;
   yAxisDataKey?: string;
 }
@@ -18,7 +19,8 @@ const ChartBlock = forwardRef<HTMLDivElement, ChartBlockProps>(
   (
     {
       title,
-      getData,
+      data,
+      loading,
       xAxisDataKey = 'date',
       yAxisDataKey = 'count',
       className,
@@ -26,21 +28,6 @@ const ChartBlock = forwardRef<HTMLDivElement, ChartBlockProps>(
     },
     ref,
   ) => {
-    const [data, setData] = useState<any[]>([]);
-    const [loading, setLoading] = useState<boolean>(true);
-
-    useEffect(() => {
-      (async () => {
-        setLoading(true);
-
-        const data: any[] | null = await getData();
-        if (!data) return;
-
-        setData(data);
-        setLoading(false);
-      })();
-    }, []);
-
     function tickFormatter(value: string): string {
       return formatDate(value, 'd MMM');
     }
@@ -55,7 +42,7 @@ const ChartBlock = forwardRef<HTMLDivElement, ChartBlockProps>(
         <Block.Title>
           <h3 className='text-lg font-medium'>{title}</h3>
         </Block.Title>
-        {!loading ? (
+        {!loading && data ? (
           <Chart height={240}>
             <Chart.Line data={data}>
               <Chart.XAxis dataKey={xAxisDataKey} tickFormatter={tickFormatter} />

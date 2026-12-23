@@ -1,13 +1,13 @@
-import { defaultDefaultTypeOnly } from './components/DefaultTypeOnlySection/defaults';
-import { defaultType } from './components/KeyboardTypeTabs/defaults';
+import { DEFAULT_DEFAULT_TYPE_ONLY } from './components/DefaultTypeOnlySection/defaults';
+import { DEFAULT_TYPE } from './components/KeyboardTypeTabs/defaults';
 
 import type { Keyboard, KeyboardBlockFormValues } from './types';
 
-export const defaultKeyboard: Keyboard = {
-  type: defaultType,
-  default_type_only: defaultDefaultTypeOnly,
+export const DEFAULT_KEYBOARD: Keyboard = {
+  type: DEFAULT_TYPE,
+  default_type_only: DEFAULT_DEFAULT_TYPE_ONLY,
   rows: [],
 };
-export const defaultKeyboardBlockFormValues: KeyboardBlockFormValues = {
-  keyboard: defaultKeyboard,
+export const DEFAULT_KEYBOARD_BLOCK_FORM_VALUES: KeyboardBlockFormValues = {
+  keyboard: DEFAULT_KEYBOARD,
 };

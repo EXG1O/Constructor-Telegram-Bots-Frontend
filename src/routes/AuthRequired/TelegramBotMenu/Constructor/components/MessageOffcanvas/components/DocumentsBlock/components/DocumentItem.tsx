@@ -19,7 +19,6 @@ import type { ResultData } from '../../../../MediaPopover/types';
 
 import cn from 'utils/cn';
 
-import type { FormValues } from '../../..';
 import { useMessageOffcanvasStore } from '../../../store';
 import type { Document } from '../types';
 
@@ -36,7 +35,7 @@ function DocumentItem({ index, className, ...props }: DocumentItemProps): ReactE
   );
 
   function handleEdit(
-    form: FormikProps<FormValues>,
+    form: FormikProps<any>,
     field: FieldInputProps<Document>,
     data: ResultData,
   ): void {

@@ -3,8 +3,12 @@ import React, {
   type CSSProperties,
   type ReactElement,
   useCallback,
+  useEffect,
+  useMemo,
+  useRef,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import {
   addEdge as RFAddEdge,
   Background,
@@ -30,7 +34,6 @@ import {
 } from '@xyflow/react';
 
 import type { RouteID } from 'routes';
-import { useTelegramBotStore } from 'routes/AuthRequired/TelegramBotMenu/Root/store';
 
 import { iconButtonVariants } from 'components/ui/IconButton';
 import Page from 'components/ui/Page';
@@ -60,28 +63,37 @@ import TimerOffcanvas from './components/TimerOffcanvas';
 import TriggerNode from './components/TriggerNode';
 import TriggerOffcanvas from './components/TriggerOffcanvas';
 
-import useTelegramBotMenuConstructorRouteLoaderData from './hooks/useTelegramBotMenuConstructorRouteLoaderData';
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
 
 import type { DiagramBlock, TelegramBot } from 'api';
-import {
-  ConnectionSourceObjectType,
-  type DiagramMessage,
-  type Options,
-  TelegramBotsService,
-} from 'api';
+import { ConnectionSourceObjectType, type Options, TelegramBotsService } from 'api';
 import type { RequestResult } from 'api/client/client';
 
 import cn from 'utils/cn';
 
 import { NodeType } from './enums';
 import {
+  extendedTelegramBotsGetDiagramActionListOptions,
+  extendedTelegramBotsGetDiagramApiRequestListOptions,
+  extendedTelegramBotsGetDiagramBackgroundTaskListOptions,
+  extendedTelegramBotsGetDiagramConditionListOptions,
+  extendedTelegramBotsGetDiagramDatabaseOperationListOptions,
+  extendedTelegramBotsGetDiagramInvoiceListOptions,
+  extendedTelegramBotsGetDiagramMessageListOptions,
+  extendedTelegramBotsGetDiagramRandomizerListOptions,
+  extendedTelegramBotsGetDiagramTemporaryVariableListOptions,
+  extendedTelegramBotsGetDiagramTimerListOptions,
+  extendedTelegramBotsGetDiagramTriggerListOptions,
+} from './queries';
+import {
   convertDiagramBlocksToEdges,
   type EdgeSourceHandle,
   type EdgeTargetHandle,
+  mergeEdges,
   parseEdgeSourceHandle,
   parseEdgeTargetHandle,
 } from './utils/edges';
-import { convertDiagramBlockToNode, type NodeID } from './utils/nodes';
+import { convertDiagramBlocksToNodes, mergeNodes, type NodeID } from './utils/nodes';
 import { parseNodeID } from './utils/nodes';
 
 import('@xyflow/react/dist/base.css');
@@ -147,23 +159,128 @@ function Constructor(): ReactElement {
     'telegram-bot-menu-constructor',
   );
 
-  const telegramBotID = useTelegramBotStore((state) => state.telegramBot!.id);
+  const botID = useRequireTelegramBotID();
 
-  const diagramBlocks = useTelegramBotMenuConstructorRouteLoaderData();
-
-  const [nodes, setNodes, onNodesChange] = useNodesState(
-    Object.entries(diagramBlocks).flatMap(([type, blocks]) =>
-      blocks.map((block) => convertDiagramBlockToNode(type as NodeType, block)),
-    ),
+  const diagramQueryOptions: Options<
+    { url: string; path: { telegramBotId: number } },
+    true
+  > = { path: { telegramBotId: botID } };
+  const { data: diagramTriggers } = useSuspenseQuery(
+    extendedTelegramBotsGetDiagramTriggerListOptions(diagramQueryOptions),
+  );
+  const { data: diagramMessages } = useSuspenseQuery(
+    extendedTelegramBotsGetDiagramMessageListOptions(diagramQueryOptions),
+  );
+  const { data: diagramConditions } = useSuspenseQuery(
+    extendedTelegramBotsGetDiagramConditionListOptions(diagramQueryOptions),
+  );
+  const { data: diagramBackgroundTasks } = useSuspenseQuery(
+    extendedTelegramBotsGetDiagramBackgroundTaskListOptions(diagramQueryOptions),
+  );
+  const { data: diagramAPIRequests } = useSuspenseQuery(
+    extendedTelegramBotsGetDiagramApiRequestListOptions(diagramQueryOptions),
+  );
+  const { data: diagramDatabaseOperations } = useSuspenseQuery(
+    extendedTelegramBotsGetDiagramDatabaseOperationListOptions(diagramQueryOptions),
+  );
+  const { data: diagramInvoices } = useSuspenseQuery(
+    extendedTelegramBotsGetDiagramInvoiceListOptions(diagramQueryOptions),
+  );
+  const { data: diagramTemporaryVariables } = useSuspenseQuery(
+    extendedTelegramBotsGetDiagramTemporaryVariableListOptions(diagramQueryOptions),
+  );
+  const { data: diagramRandomizers } = useSuspenseQuery(
+    extendedTelegramBotsGetDiagramRandomizerListOptions(diagramQueryOptions),
+  );
+  const { data: diagramTimers } = useSuspenseQuery(
+    extendedTelegramBotsGetDiagramTimerListOptions(diagramQueryOptions),
+  );
+  const { data: diagramActions } = useSuspenseQuery(
+    extendedTelegramBotsGetDiagramActionListOptions(diagramQueryOptions),
   );
 
-  const { message: diagramMessages, ...otherDiagramBlocks } = diagramBlocks;
-  const [edges, setEdges, onEdgesChange] = useEdgesState(
-    convertDiagramBlocksToEdges({
-      messages: diagramMessages as DiagramMessage[],
-      other: Object.values(otherDiagramBlocks).flat(),
-    }),
+  const nodesFromServer = useMemo(
+    () =>
+      convertDiagramBlocksToNodes({
+        [NodeType.Trigger]: diagramTriggers,
+        [NodeType.Message]: diagramMessages,
+        [NodeType.Condition]: diagramConditions,
+        [NodeType.BackgroundTask]: diagramBackgroundTasks,
+        [NodeType.ApiRequest]: diagramAPIRequests,
+        [NodeType.DatabaseOperation]: diagramDatabaseOperations,
+        [NodeType.Invoice]: diagramInvoices,
+        [NodeType.TemporaryVariable]: diagramTemporaryVariables,
+        [NodeType.Randomizer]: diagramRandomizers,
+        [NodeType.Timer]: diagramTimers,
+        [NodeType.Action]: diagramActions,
+      }),
+    [
+      diagramTriggers,
+      diagramMessages,
+      diagramConditions,
+      diagramBackgroundTasks,
+      diagramAPIRequests,
+      diagramDatabaseOperations,
+      diagramInvoices,
+      diagramTemporaryVariables,
+      diagramRandomizers,
+      diagramTimers,
+      diagramActions,
+    ],
   );
+  const edgesFromServer = useMemo(
+    () =>
+      convertDiagramBlocksToEdges({
+        messages: diagramMessages,
+        other: [
+          ...diagramTriggers,
+          ...diagramConditions,
+          ...diagramBackgroundTasks,
+          ...diagramAPIRequests,
+          ...diagramDatabaseOperations,
+          ...diagramInvoices,
+          ...diagramTemporaryVariables,
+          ...diagramRandomizers,
+          ...diagramTimers,
+          ...diagramActions,
+        ],
+      }),
+    [
+      diagramTriggers,
+      diagramMessages,
+      diagramConditions,
+      diagramBackgroundTasks,
+      diagramAPIRequests,
+      diagramDatabaseOperations,
+      diagramInvoices,
+      diagramTemporaryVariables,
+      diagramRandomizers,
+      diagramTimers,
+      diagramActions,
+    ],
+  );
+
+  const [nodes, setNodes, onNodesChange] = useNodesState(nodesFromServer);
+  const [edges, setEdges, onEdgesChange] = useEdgesState(edgesFromServer);
+
+  const isNodesMountedRef = useRef<boolean>(false);
+  const isEdgesMountedRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (!isNodesMountedRef.current) {
+      isNodesMountedRef.current = true;
+      return;
+    }
+    setNodes((prevNodes) => mergeNodes(nodesFromServer, prevNodes));
+  }, [nodesFromServer]);
+
+  useEffect(() => {
+    if (!isEdgesMountedRef.current) {
+      isEdgesMountedRef.current = true;
+      return;
+    }
+    setEdges((prevEdges) => mergeEdges(edgesFromServer, prevEdges));
+  }, [edgesFromServer]);
 
   function handleRef(element: HTMLDivElement | null): void {
     if (!element) return;
@@ -187,10 +304,14 @@ function Constructor(): ReactElement {
     const attrElement: Element | null = element.querySelector(
       '.react-flow__attribution',
     );
+    if (!attrElement) return;
 
-    if (attrElement) {
-      attrElement.className = cn(attrElement.className, 'text-[8px]!', 'p-0!', 'mb-0!');
-    }
+    attrElement.className = cn(
+      attrElement.className,
+      'text-[0.5rem]!',
+      'p-0!',
+      'mb-0!',
+    );
   }
 
   const addEdge = useCallback(
@@ -201,7 +322,7 @@ function Constructor(): ReactElement {
       const targetHandle: EdgeTargetHandle = parseEdgeTargetHandle(edge.targetHandle);
 
       const { data, error } = await TelegramBotsService.createConnection({
-        path: { telegramBotId: telegramBotID },
+        path: { telegramBotId: botID },
         body: {
           ...(sourceHandle.objectType === ConnectionSourceObjectType.Message &&
           sourceHandle.nestedObjectID
@@ -220,7 +341,7 @@ function Constructor(): ReactElement {
         },
       });
 
-      if (error || !data) {
+      if (error) {
         for (const item of error.errors) {
           if (item.attr) continue;
           createMessageToast({ message: item.detail, level: 'error' });
@@ -236,7 +357,7 @@ function Constructor(): ReactElement {
         RFAddEdge({ ...edge, id: data.id.toString() }, prevEdges),
       );
     },
-    [telegramBotID],
+    [botID],
   );
 
   const deleteEdge = useCallback(
@@ -248,7 +369,7 @@ function Constructor(): ReactElement {
       );
 
       const { error } = await TelegramBotsService.deleteConnection({
-        path: { telegramBotId: telegramBotID, id: Number(edge.id) },
+        path: { telegramBotId: botID, id: Number(edge.id) },
       });
 
       if (error) {
@@ -270,7 +391,7 @@ function Constructor(): ReactElement {
 
       setEdges((prevEdges) => prevEdges.filter((prevEdge) => prevEdge.id !== edge.id));
     },
-    [telegramBotID],
+    [botID],
   );
 
   const handleNodeDragStop = useCallback<OnNodeDrag>(
@@ -279,16 +400,13 @@ function Constructor(): ReactElement {
         nodes.map((node) => {
           const nodeID: NodeID = parseNodeID(node.id);
           return diagramBlockUpdateMap[nodeID.type]({
-            path: {
-              telegramBotId: telegramBotID,
-              id: nodeID.id,
-            },
+            path: { telegramBotId: botID, id: nodeID.id },
             body: node.position,
           });
         }),
       );
     },
-    [telegramBotID],
+    [botID],
   );
 
   const handleNodesDelete = useCallback<OnNodesDelete>((nodes) => {
@@ -316,8 +434,7 @@ function Constructor(): ReactElement {
 
   const handleReconnect = useCallback<OnReconnect>(
     async (oldEdge, newConnection) => {
-      await deleteEdge(oldEdge);
-      await addEdge(newConnection);
+      await Promise.all([deleteEdge(oldEdge), addEdge(newConnection)]);
     },
     [deleteEdge, addEdge],
   );

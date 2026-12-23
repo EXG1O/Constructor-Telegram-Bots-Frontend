@@ -117,6 +117,7 @@ const config = (env: any, argv: any): Configuration => {
         tokens: `${__dirname}/src/tokens/`,
         constants: `${__dirname}/src/constants/`,
         enums: `${__dirname}/src/enums/`,
+        'tanstack-query': `${__dirname}/src/tanstack-query/`,
       },
     },
     optimization: {

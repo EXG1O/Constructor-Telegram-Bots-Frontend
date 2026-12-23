@@ -42,14 +42,6 @@
       "database": "Database",
       "stats": "Statistics",
       "statsModal": {
-        "messages": {
-          "getNewUsersStats": {
-            "error": "Failed to retrieve new users statistics."
-          },
-          "getUsersLastActivityStats": {
-            "error": "Failed to retrieve latest users activity statistics."
-          }
-        },
         "newUsersChart": {
           "title": "New Users"
         },

@@ -36,8 +36,10 @@ function Clipboard({ children }: ClipboardProps): ReactElement {
   );
 
   useEffect(() => {
+    if (!containerRef.current) return;
+
     const clipboard = new ClipboardJS(`.${triggerClassName}`, {
-      container: containerRef.current!,
+      container: containerRef.current,
     });
 
     clipboard.on('success', () =>

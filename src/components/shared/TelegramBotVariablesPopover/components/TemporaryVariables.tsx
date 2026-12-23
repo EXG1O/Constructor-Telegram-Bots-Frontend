@@ -1,12 +1,6 @@
-import React, {
-  type HTMLAttributes,
-  type ReactElement,
-  useEffect,
-  useState,
-} from 'react';
+import React, { type HTMLAttributes, type ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
-import { useTelegramBotStore } from 'routes/AuthRequired/TelegramBotMenu/Root/store';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import List from 'components/ui/List';
 import Pagination from 'components/ui/Pagination';
@@ -14,7 +8,9 @@ import Pagination from 'components/ui/Pagination';
 import Loading from './Loading';
 import SelectButton from './SelectButton';
 
-import { TelegramBotsService, type TemporaryVariable } from 'api';
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
+
+import { telegramBotsGetTemporaryVariableListOptions } from 'api/client/@tanstack/react-query.gen';
 
 import cn from 'utils/cn';
 
@@ -22,13 +18,6 @@ export interface TemporaryVariablesProps extends Omit<
   HTMLAttributes<HTMLDivElement>,
   'children'
 > {}
-
-interface PaginationData {
-  count: number;
-  limit: number;
-  offset: number;
-  results: TemporaryVariable[];
-}
 
 function TemporaryVariables({
   className,
@@ -38,45 +27,30 @@ function TemporaryVariables({
     keyPrefix: 'telegramBotVariablesPopover.temporaryVariables',
   });
 
-  const telegramBotID = useTelegramBotStore((state) => state.telegramBot!.id);
+  const botID = useRequireTelegramBotID();
 
-  const [pagination, setPagination] = useState<PaginationData>({
-    count: 0,
-    limit: 9,
-    offset: 0,
-    results: [],
+  const [offset, setOffset] = useState<number>(0);
+
+  const {
+    data: pagination,
+    isSuccess,
+    isPlaceholderData,
+  } = useQuery({
+    ...telegramBotsGetTemporaryVariableListOptions({
+      path: { telegramBotId: botID },
+      query: { limit: 9, offset },
+    }),
+    staleTime: 1000 * 60 * 5,
+    placeholderData: keepPreviousData,
   });
-  const [loading, setLoading] = useState<boolean>(true);
 
-  async function updateVariables(
-    params?: Partial<Pick<PaginationData, 'limit' | 'offset'>>,
-  ): Promise<void> {
-    setLoading(true);
-
-    const limit = params?.limit ?? pagination.limit;
-    const offset = params?.offset ?? pagination.offset;
-
-    const { data, error } = await TelegramBotsService.getTemporaryVariableList({
-      path: { telegramBotId: telegramBotID },
-      query: { limit, offset },
-    });
-    if (error || !data) return;
-
-    setPagination({ ...data, limit, offset });
-    setLoading(false);
-  }
-
-  useEffect(() => {
-    updateVariables();
-  }, [telegramBotID]);
-
-  function handlePageChange(offset: number): void {
-    updateVariables({ offset });
+  function handlePageChange(nextOffset: number): void {
+    setOffset(nextOffset);
   }
 
   return (
     <div {...props} className={cn('flex', 'flex-col', 'w-full', 'gap-1', className)}>
-      {!loading ? (
+      {isSuccess && !isPlaceholderData ? (
         <List size='sm' striped>
           <ul className='w-full overflow-hidden rounded-sm text-sm'>
             {pagination.count ? (
@@ -96,14 +70,16 @@ function TemporaryVariables({
       ) : (
         <Loading />
       )}
-      <Pagination
-        size='sm'
-        itemCount={pagination.count}
-        itemLimit={pagination.limit}
-        itemOffset={pagination.offset}
-        className='self-center'
-        onPageChange={handlePageChange}
-      />
+      {isSuccess && (
+        <Pagination
+          size='sm'
+          itemCount={pagination.count}
+          itemLimit={pagination.limit}
+          itemOffset={pagination.offset}
+          className='self-center'
+          onPageChange={handlePageChange}
+        />
+      )}
     </div>
   );
 }

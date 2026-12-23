@@ -1,13 +1,14 @@
 import React, { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { queryOptions } from '@tanstack/react-query';
 import {
   type Node as RFNode,
   type NodeProps as RFNodeProps,
   useReactFlow,
 } from '@xyflow/react';
+import { queryClient } from 'tanstack-query';
 
 import type { RouteID } from 'routes';
-import { useTelegramBotStore } from 'routes/AuthRequired/TelegramBotMenu/Root/store';
 
 import { useConfirmModalStore } from 'components/shared/ConfirmModal/store';
 import { createMessageToast } from 'components/ui/ToastContainer';
@@ -16,22 +17,28 @@ import Node from './Node';
 import type { NodeHandleProps } from './Node/components/NodeHandle';
 import { useRandomizerOffcanvasStore } from './RandomizerOffcanvas/store';
 
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
+
 import useNodeDuplicate from './Node/hooks/useNodeDuplicate';
 
 import {
   ConnectionHandlePosition,
   type DiagramRandomizer,
-  type Randomizer,
   TelegramBotsService,
 } from 'api';
+import {
+  telegramBotsGetDiagramRandomizerListQueryKey,
+  telegramBotsGetDiagramRandomizerQueryKey,
+  telegramBotsGetRandomizerListQueryKey,
+  telegramBotsGetRandomizerOptions,
+  telegramBotsGetRandomizerQueryKey,
+} from 'api/client/@tanstack/react-query.gen';
 
 import type { NodeType } from '../enums';
+import { extendedTelegramBotsGetDiagramRandomizerOptions } from '../queries';
 
 export interface RandomizerNodeProps extends RFNodeProps<
-  RFNode<
-    Omit<DiagramRandomizer, 'x' | 'y' | 'source_connections'>,
-    typeof NodeType.Randomizer
-  >
+  RFNode<DiagramRandomizer, typeof NodeType.Randomizer>
 > {}
 
 function RandomizerNode({
@@ -48,17 +55,17 @@ function RandomizerNode({
 
   const reactFlow = useReactFlow();
 
-  const botID = useTelegramBotStore((state) => state.telegramBot!.id);
+  const botID = useRequireTelegramBotID();
 
   const showEditRandomizerOffcanvas = useRandomizerOffcanvasStore(
     (state) => state.showOffcanvas,
   );
 
-  const showConfirmModal = useConfirmModalStore((state) => state.setShow);
-  const hideConfirmModal = useConfirmModalStore((state) => state.setHide);
+  const showConfirmModal = useConfirmModalStore((state) => state.showModal);
+  const hideConfirmModal = useConfirmModalStore((state) => state.hideModal);
   const setLoadingConfirmModal = useConfirmModalStore((state) => state.setLoading);
 
-  const handleDuplicate = useNodeDuplicate<Randomizer>(
+  const handleDuplicate = useNodeDuplicate(
     () => ({
       title: t('duplicateModal.title'),
       text: t('duplicateModal.text'),
@@ -70,19 +77,37 @@ function RandomizerNode({
       type,
       x: positionAbsoluteX,
       y: positionAbsoluteY,
-      retrieveAPICall: () =>
-        TelegramBotsService.getRandomizer({
+      blockQueryOptions: queryOptions({
+        ...telegramBotsGetRandomizerOptions({
           path: { telegramBotId: botID, id: randomizer.id },
         }),
-      createAPICall: (data) =>
-        TelegramBotsService.createRandomizer({
-          path: { telegramBotId: botID },
-          body: data,
-        }),
-      diagramAPICall: (id) =>
-        TelegramBotsService.getDiagramRandomizer({
+        staleTime: 1000 * 60 * 5,
+      }),
+      diagramBlockQueryOptions: (id) =>
+        extendedTelegramBotsGetDiagramRandomizerOptions({
           path: { telegramBotId: botID, id },
         }),
+      createBlock: async (data) => {
+        const result = await TelegramBotsService.createRandomizer({
+          path: { telegramBotId: botID },
+          body: data,
+          throwOnError: true,
+        });
+
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetRandomizerListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramRandomizerListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+          refetchType: 'none',
+        });
+
+        return result.data;
+      },
     }),
     [i18n.language, id, botID, randomizer.id, positionAbsoluteX, positionAbsoluteY],
   );
@@ -116,7 +141,31 @@ function RandomizerNode({
           return;
         }
 
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetRandomizerListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetRandomizerQueryKey({
+            path: { telegramBotId: botID, id: randomizer.id },
+          }),
+          refetchType: 'none',
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramRandomizerListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+          refetchType: 'none',
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramRandomizerQueryKey({
+            path: { telegramBotId: botID, id: randomizer.id },
+          }),
+        });
+
         reactFlow.setNodes((prevNodes) => prevNodes.filter((node) => node.id !== id));
+
         hideConfirmModal();
         createMessageToast({
           message: t('messages.delete.success'),

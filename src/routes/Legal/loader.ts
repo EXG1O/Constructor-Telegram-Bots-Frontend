@@ -1,16 +1,18 @@
 import { type LoaderFunctionArgs, redirect } from 'react-router-dom';
 import i18n from 'i18n';
 import type { TOptions } from 'i18next';
+import { queryClient } from 'tanstack-query';
 
 import { RouteID } from 'routes';
 
 import { createMessageToast } from 'components/ui/ToastContainer';
 
-import type { Document, DocumentType } from 'api';
-import { LegalService } from 'api';
+import type { DocumentType } from 'api';
 import isDocumentType from 'api/utils/isDocumentType';
 
 import reverse from 'utils/reverse';
+
+import { extendedLegalGetDocumentOptions } from './queries';
 
 interface StrictTOptions extends TOptions {
   ns: `${RouteID.Legal}`;
@@ -18,11 +20,10 @@ interface StrictTOptions extends TOptions {
 
 export interface LoaderData {
   type: DocumentType;
-  document: Document;
 }
 
 async function loader({ params: { type } }: LoaderFunctionArgs): Promise<LoaderData> {
-  if (!type || !isDocumentType(type)) {
+  if (!isDocumentType(type)) {
     createMessageToast({
       message: i18n.t<string, StrictTOptions, string, StrictTOptions>(
         'messages.getDocument.error',
@@ -33,9 +34,9 @@ async function loader({ params: { type } }: LoaderFunctionArgs): Promise<LoaderD
     throw redirect(reverse(RouteID.Home));
   }
 
-  const { data, error } = await LegalService.getDocument({ path: { type } });
-
-  if (error || !data) {
+  try {
+    await queryClient.query(extendedLegalGetDocumentOptions({ path: { type } }));
+  } catch {
     createMessageToast({
       message: i18n.t('messages.loader.error'),
       level: 'error',
@@ -43,7 +44,7 @@ async function loader({ params: { type } }: LoaderFunctionArgs): Promise<LoaderD
     throw redirect(reverse(RouteID.Home));
   }
 
-  return { type, document: data };
+  return { type };
 }
 
 export default loader;

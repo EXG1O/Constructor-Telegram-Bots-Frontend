@@ -1,13 +1,14 @@
 import React, { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import {
   type Node as RFNode,
   type NodeProps as RFNodeProps,
   useReactFlow,
 } from '@xyflow/react';
+import { queryClient } from 'tanstack-query';
 
 import type { RouteID } from 'routes';
-import { useTelegramBotStore } from 'routes/AuthRequired/TelegramBotMenu/Root/store';
 
 import { useConfirmModalStore } from 'components/shared/ConfirmModal/store';
 import Table from 'components/ui/Table';
@@ -17,23 +18,30 @@ import { useBackgroundTaskOffcanvasStore } from './BackgroundTaskOffcanvas/store
 import Node from './Node';
 import type { NodeHandleProps } from './Node/components/NodeHandle';
 
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
+
 import useNodeDuplicate from './Node/hooks/useNodeDuplicate';
 
 import {
-  type BackgroundTask,
   type BackgroundTaskStatus,
   ConnectionHandlePosition,
   type DiagramBackgroundTask,
   TelegramBotsService,
 } from 'api';
+import {
+  telegramBotsGetBackgroundTaskListQueryKey,
+  telegramBotsGetBackgroundTaskOptions,
+  telegramBotsGetBackgroundTaskQueryKey,
+  telegramBotsGetDiagramBackgroundTaskListQueryKey,
+  telegramBotsGetDiagramBackgroundTaskQueryKey,
+  telegramBotsGetTelegramBotOptions,
+} from 'api/client/@tanstack/react-query.gen';
 
 import type { NodeType } from '../enums';
+import { extendedTelegramBotsGetDiagramBackgroundTaskOptions } from '../queries';
 
 export interface BackgroundTaskNodeProps extends RFNodeProps<
-  RFNode<
-    Omit<DiagramBackgroundTask, 'x' | 'y' | 'source_connections'>,
-    typeof NodeType.BackgroundTask
-  >
+  RFNode<DiagramBackgroundTask, typeof NodeType.BackgroundTask>
 > {}
 
 function BackgroundTaskNode({
@@ -50,18 +58,22 @@ function BackgroundTaskNode({
 
   const reactFlow = useReactFlow();
 
-  const botID = useTelegramBotStore((state) => state.telegramBot!.id);
-  const botIsEnabled = useTelegramBotStore((state) => state.telegramBot!.is_enabled);
+  const botID = useRequireTelegramBotID();
+
+  const { data: botIsEnabled } = useQuery({
+    ...telegramBotsGetTelegramBotOptions({ path: { id: botID } }),
+    select: (data) => data.is_enabled,
+  });
 
   const showEditBackgroundTaskOffcanvas = useBackgroundTaskOffcanvasStore(
     (state) => state.showOffcanvas,
   );
 
-  const showConfirmModal = useConfirmModalStore((state) => state.setShow);
-  const hideConfirmModal = useConfirmModalStore((state) => state.setHide);
+  const showConfirmModal = useConfirmModalStore((state) => state.showModal);
+  const hideConfirmModal = useConfirmModalStore((state) => state.hideModal);
   const setLoadingConfirmModal = useConfirmModalStore((state) => state.setLoading);
 
-  const handleDuplicate = useNodeDuplicate<BackgroundTask>(
+  const handleDuplicate = useNodeDuplicate(
     () => ({
       title: t('duplicateModal.title'),
       text: t('duplicateModal.text'),
@@ -73,21 +85,39 @@ function BackgroundTaskNode({
       type,
       x: positionAbsoluteX,
       y: positionAbsoluteY,
-      retrieveAPICall: () =>
-        TelegramBotsService.getBackgroundTask({
+      blockQueryOptions: queryOptions({
+        ...telegramBotsGetBackgroundTaskOptions({
           path: { telegramBotId: botID, id: task.id },
         }),
-      createAPICall: (data) =>
-        TelegramBotsService.createBackgroundTask({
-          path: { telegramBotId: botID },
-          body: data,
-        }),
-      diagramAPICall: (id) =>
-        TelegramBotsService.getDiagramBackgroundTask({
+        staleTime: 1000 * 60 * 5,
+      }),
+      diagramBlockQueryOptions: (id) =>
+        extendedTelegramBotsGetDiagramBackgroundTaskOptions({
           path: { telegramBotId: botID, id },
         }),
+      createBlock: async (data) => {
+        const result = await TelegramBotsService.createBackgroundTask({
+          path: { telegramBotId: botID },
+          body: data,
+          throwOnError: true,
+        });
+
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetBackgroundTaskListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramBackgroundTaskListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+          refetchType: 'none',
+        });
+
+        return result.data;
+      },
     }),
-    [task.id, id, positionAbsoluteX, positionAbsoluteY, i18n.language],
+    [i18n.language, id, botID, task.id, positionAbsoluteX, positionAbsoluteY],
   );
 
   const nodeHandlerProps: Pick<
@@ -119,7 +149,31 @@ function BackgroundTaskNode({
           return;
         }
 
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetBackgroundTaskListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetBackgroundTaskQueryKey({
+            path: { telegramBotId: botID, id: task.id },
+          }),
+          refetchType: 'none',
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramBackgroundTaskListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+          refetchType: 'none',
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramBackgroundTaskQueryKey({
+            path: { telegramBotId: botID, id: task.id },
+          }),
+        });
+
         reactFlow.setNodes((prevNodes) => prevNodes.filter((node) => node.id !== id));
+
         hideConfirmModal();
         createMessageToast({
           message: t('messages.delete.success'),

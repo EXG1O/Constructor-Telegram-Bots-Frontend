@@ -1,55 +1,37 @@
 import { type LoaderFunctionArgs, redirect } from 'react-router-dom';
 import i18n from 'i18n';
+import { queryClient } from 'tanstack-query';
 
 import { RouteID } from 'routes';
 
 import { createMessageToast } from 'components/ui/ToastContainer';
 
-import type {
-  PaginatedDatabaseRecordList,
-  TelegramBotsGetDatabaseRecordListData,
-} from 'api';
-import { TelegramBotsService } from 'api';
-
 import reverse from 'utils/reverse';
 
-type RecordQuery = NonNullable<TelegramBotsGetDatabaseRecordListData['query']>;
+import { RECORD_LIMIT } from './options';
+import { extendedTelegramBotsGetDatabaseRecordListOptions } from './queries';
+import { useRecordsStore } from './store';
 
-export interface RecordPagination extends PaginatedDatabaseRecordList {
-  search: NonNullable<RecordQuery['search']> | null;
-}
+async function loader({ params }: LoaderFunctionArgs): Promise<null> {
+  const botID: number = Number(params.telegramBotID);
 
-export interface LoaderData {
-  pagination: RecordPagination;
-}
+  const { offset, search } = useRecordsStore.getState();
 
-const defaultLimit: RecordPagination['limit'] = 10;
-
-async function loader({ params }: LoaderFunctionArgs): Promise<LoaderData> {
-  const fallback = () => {
+  try {
+    await queryClient.query(
+      extendedTelegramBotsGetDatabaseRecordListOptions({
+        path: { telegramBotId: botID },
+        query: { limit: RECORD_LIMIT, offset, ...(search && { search }) },
+      }),
+    );
+  } catch {
     createMessageToast({
       message: i18n.t('messages.loader.error'),
       level: 'error',
     });
-    return redirect(reverse(RouteID.TelegramBots));
-  };
-
-  const telegramBotID = Number(params.telegramBotID);
-
-  if (Number.isNaN(telegramBotID)) {
-    throw fallback();
+    throw redirect(reverse(RouteID.TelegramBots));
   }
-
-  const { data, error } = await TelegramBotsService.getDatabaseRecordList({
-    path: { telegramBotId: telegramBotID },
-    query: { limit: defaultLimit },
-  });
-
-  if (error || !data) {
-    throw fallback();
-  }
-
-  return { pagination: { ...data, search: null } };
+  return null;
 }
 
 export default loader;

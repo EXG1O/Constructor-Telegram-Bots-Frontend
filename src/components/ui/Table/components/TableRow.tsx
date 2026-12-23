@@ -22,14 +22,16 @@ export interface TableRowProps extends HTMLAttributes<HTMLTableRowElement> {}
 
 const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
   ({ className, ...props }, ref) => {
-    const { striped } = useTable();
+    const { striped: isStriped } = useTable();
     const isInHeader = useContext(TableHeaderContext);
 
     return (
       <tr
         {...props}
         ref={ref}
-        className={cn(tableRowVariants({ striped: !isInHeader && striped, className }))}
+        className={cn(
+          tableRowVariants({ striped: !isInHeader && isStriped, className }),
+        )}
       />
     );
   },

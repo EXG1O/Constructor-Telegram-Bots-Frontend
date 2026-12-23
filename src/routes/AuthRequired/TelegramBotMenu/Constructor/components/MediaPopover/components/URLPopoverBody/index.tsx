@@ -20,7 +20,7 @@ export interface URLPopoverBodyProps extends Omit<
   'size' | 'children'
 > {}
 
-export const defaultURL: URLValue = '';
+export const DEFAULT_URL: URLValue = '';
 
 function URLPopoverBody({ className, ...props }: URLPopoverBodyProps): ReactElement {
   const { t } = useTranslation<`${RouteID.TelegramBotMenuConstructor}`, any>(

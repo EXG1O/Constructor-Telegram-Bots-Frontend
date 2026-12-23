@@ -21,7 +21,7 @@ export interface ModalContentProps extends Omit<
 
 const ModalContent = forwardRef<HTMLDivElement, ModalContentProps>(
   ({ className, children, onAnimationEnd, ...props }, ref) => {
-    const { loading, onShowed, onHidden } = useModal();
+    const { loading: isLoading, onShowed, onHidden } = useModal();
 
     function handleAnimationEnd(event: React.AnimationEvent<HTMLDivElement>): void {
       const state = event.currentTarget.dataset.state as 'open' | 'closed' | undefined;
@@ -35,8 +35,8 @@ const ModalContent = forwardRef<HTMLDivElement, ModalContentProps>(
       <DialogPortal>
         <DialogOverlay
           className={cn(
-            'fixed',
             Z_INDEX.MODAL,
+            'fixed',
             'inset-0',
             'bg-black/50',
             'overflow-x-hidden',
@@ -75,7 +75,7 @@ const ModalContent = forwardRef<HTMLDivElement, ModalContentProps>(
             onAnimationEnd={composeHandlers(onAnimationEnd, handleAnimationEnd)}
           >
             {children}
-            {loading && <Spinner className='self-center' />}
+            {isLoading && <Spinner className='self-center' />}
           </DialogContent>
         </DialogOverlay>
       </DialogPortal>

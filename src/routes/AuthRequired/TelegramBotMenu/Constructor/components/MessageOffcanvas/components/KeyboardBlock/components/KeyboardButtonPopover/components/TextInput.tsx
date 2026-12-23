@@ -16,7 +16,7 @@ export interface TextInputProps extends Omit<
   'size' | 'value' | 'error' | 'placeholder' | 'children' | 'onChange'
 > {}
 
-export const defaultText: Text = '';
+export const DEFAULT_TEXT: Text = '';
 
 function TextInput(props: TextInputProps): ReactElement {
   const { t } = useTranslation<`${RouteID.TelegramBotMenuConstructor}`, any>(

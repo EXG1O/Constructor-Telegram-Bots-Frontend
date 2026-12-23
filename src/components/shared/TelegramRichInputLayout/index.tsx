@@ -2,7 +2,8 @@ import React, { lazy, type ReactElement, Suspense } from 'react';
 import { cva } from 'class-variance-authority';
 import Quill, { type Parchment } from 'quill';
 
-import RichInput, { DEFAULT_FORMATS } from 'components/ui/RichInput';
+import RichInput from 'components/ui/RichInput';
+import { DEFAULT_FORMATS } from 'components/ui/RichInput/defaults';
 import { useRichInputStore } from 'components/ui/RichInput/store';
 import Spinner from 'components/ui/Spinner';
 

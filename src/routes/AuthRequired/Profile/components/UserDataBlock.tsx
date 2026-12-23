@@ -1,10 +1,11 @@
 import React, { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import formatDate from 'i18n/formatDate';
 import { Check, X } from 'lucide-react';
+import { extendedUsersGetUserOptions } from 'tanstack-query/queries';
 
 import type { RouteID } from 'routes';
-import useRootRouteLoaderData from 'routes/Root/hooks/useRootRouteLoaderData';
 
 import Block, { type BlockProps } from 'components/ui/Block';
 import Table from 'components/ui/Table';
@@ -21,7 +22,7 @@ function UserDataBlock({ className, ...props }: UserDataBlockProps): ReactElemen
     keyPrefix: 'userDataBlock',
   });
 
-  const user = useRootRouteLoaderData().user!;
+  const { data: user } = useSuspenseQuery(extendedUsersGetUserOptions());
 
   return (
     <Block

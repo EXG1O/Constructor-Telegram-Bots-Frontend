@@ -26,5 +26,10 @@ export default defineConfig({
         methodName: (name: string): string => name.replace(/^[^-]*-/, ''),
       },
     },
+    {
+      name: '@tanstack/react-query',
+      infiniteQueryKeys: false,
+      infiniteQueryOptions: false,
+    }
   ],
 });

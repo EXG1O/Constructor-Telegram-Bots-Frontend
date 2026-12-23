@@ -1,55 +1,46 @@
 {
+  "addRecordModal": {
+    "actionButton": "Додати",
+    "messages": {
+      "error": "Не вдалося додати запис.",
+      "success": "Ви успішно додали запис."
+    },
+    "title": "Додавання запису"
+  },
   "footer": {
     "count_one": "{{count}} запис",
     "count_few": "{{count}} записи",
     "count_many": "{{count}} записів",
     "count_other": "{{count}} записів"
   },
-  "messages": {
-    "getRecords": {
-      "error": "Не вдалося отримати записи бази даних."
-    }
-  },
-  "records": {
-    "list": {
-      "item": {
-        "deleteModal": {
-          "text": "Ви точно хочете видалити запис?",
-          "title": "Видалення запису"
-        },
+  "list": {
+    "item": {
+      "deleteModal": {
         "messages": {
-          "deleteRecord": {
-            "error": "Не вдалося видалити запис.",
-            "success": "Ви успішно видалили запис."
-          }
-        }
+          "error": "Не вдалося видалити запис.",
+          "success": "Ви успішно видалили запис."
+        },
+        "text": "Ви точно хочете видалити запис?",
+        "title": "Видалення запису"
       },
-      "placeholders": {
-        "empty": "У вас ще немає доданих записів",
-        "empty_search": "Пошук за записами не дав результатів"
-      }
-    },
-    "messages": {
-      "partialUpdateRecord": {
-        "error": "Не вдалося оновити запис.",
-        "error_other": "Сталася непередбачена помилка.",
-        "success": "Ви успішно оновили запис."
-      }
-    },
-    "recordAdditionModal": {
-      "addButton": "Додати",
       "messages": {
-        "addRecord": {
-          "error": "Не вдалося додати запис.",
-          "success": "Ви успішно додали запис."
+        "partialUpdateRecord": {
+          "error": "Не вдалося оновити запис.",
+          "error_other": "Сталася непередбачена помилка.",
+          "success": "Ви успішно оновили запис."
         }
-      },
-      "title": "Додавання запису"
+      }
     },
-    "title": "Записи бази даних",
-    "toolbar": {
-      "addRecordButton": "Додати запис"
+    "placeholders": {
+      "empty": "У вас ще немає доданих записів",
+      "empty_search": "Пошук за записами не дав результатів"
     }
   },
-  "title": "База даних"
+  "subtitle": "Записи бази даних",
+  "title": "База даних",
+  "toolbar": {
+    "addRecordButton": {
+      "text": "Додати запис"
+    }
+  }
 }

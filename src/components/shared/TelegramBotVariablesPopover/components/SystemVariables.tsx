@@ -1,6 +1,6 @@
 import React, { type HTMLAttributes, type ReactElement, useState } from 'react';
 import telegramBotSystemVariables, {
-  type TelegramBotSystemVariablesType,
+  TelegramBotSystemVariablesType,
 } from 'constants/telegramBotSystemVariables';
 
 import TelegramBotSystemVariablesTypeTabs from 'components/shared/TelegramBotSystemVariablesTypeTabs';
@@ -16,7 +16,9 @@ export interface SystemVariablesProps extends Omit<
 > {}
 
 function SystemVariables({ className, ...props }: SystemVariablesProps): ReactElement {
-  const [type, setType] = useState<TelegramBotSystemVariablesType>('personal');
+  const [type, setType] = useState<TelegramBotSystemVariablesType>(
+    TelegramBotSystemVariablesType.Personal,
+  );
 
   return (
     <div {...props} className={cn('flex', 'flex-col', 'w-full', 'gap-1', className)}>

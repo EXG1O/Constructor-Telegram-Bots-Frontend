@@ -1,9 +1,9 @@
 import { useContext } from 'react';
 
-import TableContext, { type TableContextProps } from '../contexts/TableContext';
+import TableContext from '../contexts/TableContext';
 
-function useTable(): TableContextProps {
-  const context = useContext<TableContextProps | undefined>(TableContext);
+function useTable() {
+  const context = useContext(TableContext);
 
   if (context === undefined) {
     throw new Error('useTable must be used with a TableContext.');

@@ -12,7 +12,6 @@ import DocumentItem from './DocumentItem';
 
 import cn from 'utils/cn';
 
-import type { FormValues } from '../../..';
 import type { Documents } from '../types';
 
 export interface DocumentsListProps extends Omit<
@@ -22,7 +21,7 @@ export interface DocumentsListProps extends Omit<
 
 function DocumentsList({ className, ...props }: DocumentsListProps): ReactElement {
   function handleDragEnd(
-    form: FormikProps<FormValues>,
+    form: FormikProps<any>,
     field: FieldInputProps<Documents>,
     result: DropResult,
   ): void {

@@ -1,13 +1,14 @@
 import React, { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { queryOptions } from '@tanstack/react-query';
 import {
   type Node as RFNode,
   type NodeProps as RFNodeProps,
   useReactFlow,
 } from '@xyflow/react';
+import { queryClient } from 'tanstack-query';
 
 import type { RouteID } from 'routes';
-import { useTelegramBotStore } from 'routes/AuthRequired/TelegramBotMenu/Root/store';
 
 import { useConfirmModalStore } from 'components/shared/ConfirmModal/store';
 import { createMessageToast } from 'components/ui/ToastContainer';
@@ -16,18 +17,28 @@ import Node from './Node';
 import type { NodeHandleProps } from './Node/components/NodeHandle';
 import { useTriggerOffcanvasStore } from './TriggerOffcanvas/store';
 
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
+
 import useNodeDuplicate from './Node/hooks/useNodeDuplicate';
 
-import type { DiagramTrigger } from 'api';
-import { ConnectionHandlePosition, TelegramBotsService, type Trigger } from 'api';
+import {
+  ConnectionHandlePosition,
+  type DiagramTrigger,
+  TelegramBotsService,
+} from 'api';
+import {
+  telegramBotsGetDiagramTriggerListQueryKey,
+  telegramBotsGetDiagramTriggerQueryKey,
+  telegramBotsGetTriggerListQueryKey,
+  telegramBotsGetTriggerOptions,
+  telegramBotsGetTriggerQueryKey,
+} from 'api/client/@tanstack/react-query.gen';
 
 import type { NodeType } from '../enums';
+import { extendedTelegramBotsGetDiagramTriggerOptions } from '../queries';
 
 export interface TriggerNodeProps extends RFNodeProps<
-  RFNode<
-    Omit<DiagramTrigger, 'x' | 'y' | 'source_connections'>,
-    typeof NodeType.Trigger
-  >
+  RFNode<DiagramTrigger, typeof NodeType.Trigger>
 > {}
 
 function TriggerNode({
@@ -44,17 +55,17 @@ function TriggerNode({
 
   const reactFlow = useReactFlow();
 
-  const telegramBotID = useTelegramBotStore((state) => state.telegramBot!.id);
+  const botID = useRequireTelegramBotID();
 
   const showEditTriggerOffcanvas = useTriggerOffcanvasStore(
     (state) => state.showOffcanvas,
   );
 
-  const showConfirmModal = useConfirmModalStore((state) => state.setShow);
-  const hideConfirmModal = useConfirmModalStore((state) => state.setHide);
+  const showConfirmModal = useConfirmModalStore((state) => state.showModal);
+  const hideConfirmModal = useConfirmModalStore((state) => state.hideModal);
   const setLoadingConfirmModal = useConfirmModalStore((state) => state.setLoading);
 
-  const handleDuplicate = useNodeDuplicate<Trigger>(
+  const handleDuplicate = useNodeDuplicate(
     () => ({
       title: t('duplicateModal.title'),
       text: t('duplicateModal.text'),
@@ -66,21 +77,39 @@ function TriggerNode({
       type,
       x: positionAbsoluteX,
       y: positionAbsoluteY,
-      retrieveAPICall: () =>
-        TelegramBotsService.getTrigger({
-          path: { telegramBotId: telegramBotID, id: trigger.id },
+      blockQueryOptions: queryOptions({
+        ...telegramBotsGetTriggerOptions({
+          path: { telegramBotId: botID, id: trigger.id },
         }),
-      createAPICall: (data) =>
-        TelegramBotsService.createTrigger({
-          path: { telegramBotId: telegramBotID },
+        staleTime: 1000 * 60 * 5,
+      }),
+      diagramBlockQueryOptions: (id) =>
+        extendedTelegramBotsGetDiagramTriggerOptions({
+          path: { telegramBotId: botID, id },
+        }),
+      createBlock: async (data) => {
+        const result = await TelegramBotsService.createTrigger({
+          path: { telegramBotId: botID },
           body: data,
-        }),
-      diagramAPICall: (id) =>
-        TelegramBotsService.getDiagramTrigger({
-          path: { telegramBotId: telegramBotID, id },
-        }),
+          throwOnError: true,
+        });
+
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetTriggerListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramTriggerListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+          refetchType: 'none',
+        });
+
+        return result.data;
+      },
     }),
-    [trigger.id, id, positionAbsoluteX, positionAbsoluteY, i18n.language],
+    [i18n.language, id, botID, trigger.id, positionAbsoluteX, positionAbsoluteY],
   );
 
   const nodeHandlerProps: Pick<
@@ -104,7 +133,7 @@ function TriggerNode({
         setLoadingConfirmModal(true);
 
         const { error } = await TelegramBotsService.deleteTrigger({
-          path: { telegramBotId: telegramBotID, id: trigger.id },
+          path: { telegramBotId: botID, id: trigger.id },
         });
 
         if (error) {
@@ -116,7 +145,31 @@ function TriggerNode({
           return;
         }
 
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetTriggerListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetTriggerQueryKey({
+            path: { telegramBotId: botID, id: trigger.id },
+          }),
+          refetchType: 'none',
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramTriggerListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+          refetchType: 'none',
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramTriggerQueryKey({
+            path: { telegramBotId: botID, id: trigger.id },
+          }),
+        });
+
         reactFlow.setNodes((prevNodes) => prevNodes.filter((node) => node.id !== id));
+
         hideConfirmModal();
         createMessageToast({
           message: t('messages.delete.success'),

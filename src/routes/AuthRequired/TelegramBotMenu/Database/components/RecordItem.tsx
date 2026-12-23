@@ -1,23 +1,27 @@
 import React, { type ReactElement, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Trash2, X } from 'lucide-react';
+import { queryClient } from 'tanstack-query';
 
 import type { RouteID } from 'routes';
-import { useTelegramBotStore } from 'routes/AuthRequired/TelegramBotMenu/Root/store';
 
 import CodeInputFeedback from 'components/shared/CodeInputFeedback';
 import { useConfirmModalStore } from 'components/shared/ConfirmModal/store';
-import type { Editor } from 'components/ui/CodeInput';
+import type { Editor } from 'components/ui/CodeInput/types';
 import IconButton from 'components/ui/IconButton';
 import List from 'components/ui/List';
 import type { ListItemProps } from 'components/ui/List/components/ListItem';
 import Spinner from 'components/ui/Spinner';
 import { createMessageToast } from 'components/ui/ToastContainer';
 
-import useDatabaseRecordsStore from '../hooks/useDatabaseRecordsStore';
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
 
 import type { DatabaseRecord } from 'api';
 import { TelegramBotsService } from 'api';
+import {
+  telegramBotsGetDatabaseRecordListQueryKey,
+  telegramBotsGetDatabaseRecordQueryKey,
+} from 'api/client/@tanstack/react-query.gen';
 
 import cn from 'utils/cn';
 import safeParseJSON from 'utils/safeParseJSON';
@@ -29,12 +33,10 @@ export interface RecordItemProps extends Omit<ListItemProps, 'children'> {
 function RecordItem({ record, className, ...props }: RecordItemProps): ReactElement {
   const { t } = useTranslation<`${RouteID.TelegramBotMenuDatabase}`, any>(
     'telegram-bot-menu-database',
-    { keyPrefix: 'records' },
+    { keyPrefix: 'list.item' },
   );
 
-  const botID = useTelegramBotStore((state) => state.telegramBot!.id);
-
-  const updateRecords = useDatabaseRecordsStore((state) => state.updateRecords);
+  const botID = useRequireTelegramBotID();
 
   const defaultValue = useMemo<string>(
     () => JSON.stringify(record.data, null, 2),
@@ -47,8 +49,8 @@ function RecordItem({ record, className, ...props }: RecordItemProps): ReactElem
 
   const editorRef = useRef<Editor | null>(null);
 
-  const showConfirmModal = useConfirmModalStore((state) => state.setShow);
-  const hideConfirmModal = useConfirmModalStore((state) => state.setHide);
+  const showConfirmModal = useConfirmModalStore((state) => state.showModal);
+  const hideConfirmModal = useConfirmModalStore((state) => state.hideModal);
   const setLoadingConfirmModal = useConfirmModalStore((state) => state.setLoading);
 
   function handleMount(editor: Editor): void {
@@ -76,7 +78,17 @@ function RecordItem({ record, className, ...props }: RecordItemProps): ReactElem
     });
 
     if (!error) {
-      updateRecords();
+      await queryClient.invalidateQueries({
+        queryKey: telegramBotsGetDatabaseRecordListQueryKey({
+          path: { telegramBotId: botID },
+        }),
+      });
+      queryClient.invalidateQueries({
+        queryKey: telegramBotsGetDatabaseRecordQueryKey({
+          path: { telegramBotId: botID, id: record.id },
+        }),
+        refetchType: 'none',
+      });
       setError(null);
       createMessageToast({
         message: t('messages.partialUpdateRecord.success'),
@@ -99,8 +111,8 @@ function RecordItem({ record, className, ...props }: RecordItemProps): ReactElem
 
   function handleDeleteClick(): void {
     showConfirmModal({
-      title: t('list.item.deleteModal.title'),
-      text: t('list.item.deleteModal.text'),
+      title: t('deleteModal.title'),
+      text: t('deleteModal.text'),
       onConfirm: async () => {
         setLoadingConfirmModal(true);
 
@@ -110,17 +122,28 @@ function RecordItem({ record, className, ...props }: RecordItemProps): ReactElem
 
         if (error) {
           createMessageToast({
-            message: t('list.item.messages.deleteRecord.error'),
+            message: t('deleteModal.messages.error'),
             level: 'error',
           });
           setLoadingConfirmModal(false);
           return;
         }
 
-        updateRecords();
+        await queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDatabaseRecordListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDatabaseRecordQueryKey({
+            path: { telegramBotId: botID, id: record.id },
+          }),
+          refetchType: 'none',
+        });
+
         hideConfirmModal();
         createMessageToast({
-          message: t('list.item.messages.deleteRecord.success'),
+          message: t('deleteModal.messages.success'),
           level: 'success',
         });
       },

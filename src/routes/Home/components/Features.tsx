@@ -11,7 +11,12 @@ export interface FeaturesProps extends Omit<
   'size' | 'variant' | 'gradient' | 'children'
 > {}
 
-const names: string[] = ['modularity', 'freeLimits', 'userRespect', 'openSource'];
+const FEATURE_NAMES = [
+  'modularity',
+  'freeLimits',
+  'userRespect',
+  'openSource',
+] as const satisfies readonly string[];
 
 function Features(props: FeaturesProps): ReactElement {
   const { t } = useTranslation<`${RouteID.Home}`, any>('home', {
@@ -25,7 +30,7 @@ function Features(props: FeaturesProps): ReactElement {
       </Block.Title>
       <List striped>
         <ul className='w-full'>
-          {names.map((name) => (
+          {FEATURE_NAMES.map((name) => (
             <List.Item
               key={name}
               className='flex flex-col gap-0.75 rounded-lg px-2.5 py-1.5'

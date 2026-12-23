@@ -27,10 +27,10 @@ function TypeTabs(props: TypeTabsProps): ReactElement {
   );
 
   const type = useChatsBlockStore((state) => state.type);
-  const updateChats = useChatsBlockStore((state) => state.updateChats);
+  const setType = useChatsBlockStore((state) => state.setType);
 
   function handleChange(value: string): void {
-    updateChats({ type: value as Type });
+    setType(value as Type);
   }
 
   return (

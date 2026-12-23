@@ -3,10 +3,8 @@
     "deleteButton": "Delete account",
     "deleteModal": {
       "messages": {
-        "delete": {
-          "error": "Failed to delete your account.",
-          "success": "You have successfully deleted your account."
-        }
+        "error": "Failed to delete your account.",
+        "success": "You have successfully deleted your account."
       },
       "text": "Are you sure you want to delete your account?",
       "title": "Deleting the account"
@@ -14,10 +12,8 @@
     "logoutAllButton": "Log out from all devices",
     "logoutAllModal": {
       "messages": {
-        "logoutAll": {
-          "error": "Failed to log out from all devices.",
-          "success": "You have successfully logged out from all devices."
-        }
+        "error": "Failed to log out from all devices.",
+        "success": "You have successfully logged out from all devices."
       },
       "text": "Are you sure you want to log out from all devices?",
       "title": "Logging out from all devices"
@@ -27,11 +23,6 @@
     "footer": {
       "count_one": "{{count}} payment",
       "count_other": "{{count}} payments"
-    },
-    "messages": {
-      "getInvoices": {
-        "error": "Failed to retrieve the list of invoices."
-      }
     },
     "placeholders": {
       "empty": "You haven't made any payments yet"

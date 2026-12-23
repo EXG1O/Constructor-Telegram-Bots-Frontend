@@ -22,11 +22,11 @@ function createZustandContext<
     children,
   }: ZustandStoreProviderProps<StoreProps>): ReactElement {
     const [store] = useState<Store>(() => getStore(storeProps));
-    const firstRender = useRef<boolean>(true);
+    const isFirstRender = useRef<boolean>(true);
 
     useEffect(() => {
-      if (firstRender.current) {
-        firstRender.current = false;
+      if (isFirstRender.current) {
+        isFirstRender.current = false;
         return;
       }
       store.getState().syncFromProps(storeProps);

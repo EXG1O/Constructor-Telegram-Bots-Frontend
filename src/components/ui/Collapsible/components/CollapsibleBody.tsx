@@ -11,7 +11,7 @@ export interface CollapsibleBodyProps extends CollapsibleContentProps {}
 
 const CollapsibleBody = forwardRef<HTMLDivElement, CollapsibleBodyProps>(
   ({ className, onAnimationStart, onAnimationEnd, ...props }, ref) => {
-    const [visible, setVisible] = useState(false);
+    const [isVisible, setVisible] = useState(false);
     const contentRef = useRef<HTMLDivElement | null>(null);
 
     useLayoutEffect(() => {
@@ -47,7 +47,7 @@ const CollapsibleBody = forwardRef<HTMLDivElement, CollapsibleBodyProps>(
         className={cn(
           'w-full',
           'overflow-hidden',
-          visible && 'data-[state=open]:overflow-visible',
+          isVisible && 'data-[state=open]:overflow-visible',
           'data-[state=open]:animate-collapsible-down',
           'data-[state=closed]:animate-collapsible-up',
           className,

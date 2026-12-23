@@ -1,14 +1,15 @@
 import React, { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { queryOptions } from '@tanstack/react-query';
 import {
   type Node as RFNode,
   type NodeProps as RFNodeProps,
   useReactFlow,
 } from '@xyflow/react';
 import { Link } from 'lucide-react';
+import { queryClient } from 'tanstack-query';
 
 import type { RouteID } from 'routes';
-import { useTelegramBotStore } from 'routes/AuthRequired/TelegramBotMenu/Root/store';
 
 import { useConfirmModalStore } from 'components/shared/ConfirmModal/store';
 import { telegramRichInputEditorInnerContentVariants } from 'components/shared/TelegramRichInputLayout';
@@ -19,12 +20,13 @@ import { useMessageOffcanvasStore } from './MessageOffcanvas/store';
 import Node from './Node';
 import type { NodeHandleProps } from './Node/components/NodeHandle';
 
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
+
 import useNodeDuplicate from './Node/hooks/useNodeDuplicate';
 
 import {
   ConnectionHandlePosition,
   type DiagramMessage,
-  type Message,
   type MessageDocument,
   type MessageDocumentRequestWritable,
   type MessageImage,
@@ -33,19 +35,24 @@ import {
   type MessageKeyboardTypeEnum,
   TelegramBotsService,
 } from 'api';
+import {
+  telegramBotsGetDiagramMessageListQueryKey,
+  telegramBotsGetDiagramMessageQueryKey,
+  telegramBotsGetMessageListQueryKey,
+  telegramBotsGetMessageOptions,
+  telegramBotsGetMessageQueryKey,
+} from 'api/client/@tanstack/react-query.gen';
 import fetchFile from 'api/utils/fetchFile';
 import formDataBodySerializer from 'api/utils/formDataBodySerializer';
 
 import cn from 'utils/cn';
 
 import type { NodeType } from '../enums';
+import { extendedTelegramBotsGetDiagramMessageOptions } from '../queries';
 import { messageKeyboardButtonStyleVariants } from '../styles/messageKeyboardButtonStyle';
 
 export interface MessageNodeProps extends RFNodeProps<
-  RFNode<
-    Omit<DiagramMessage, 'x' | 'y' | 'source_connections'>,
-    typeof NodeType.Message
-  >
+  RFNode<DiagramMessage, typeof NodeType.Message>
 > {}
 
 function MessageNode({
@@ -62,17 +69,17 @@ function MessageNode({
 
   const reactFlow = useReactFlow();
 
-  const telegramBotID = useTelegramBotStore((state) => state.telegramBot!.id);
+  const botID = useRequireTelegramBotID();
 
   const showEditMessageOffcanvas = useMessageOffcanvasStore(
     (state) => state.showOffcanvas,
   );
 
-  const showConfirmModal = useConfirmModalStore((state) => state.setShow);
-  const hideConfirmModal = useConfirmModalStore((state) => state.setHide);
+  const showConfirmModal = useConfirmModalStore((state) => state.showModal);
+  const hideConfirmModal = useConfirmModalStore((state) => state.hideModal);
   const setLoadingConfirmModal = useConfirmModalStore((state) => state.setLoading);
 
-  const handleDuplicate = useNodeDuplicate<Message>(
+  const handleDuplicate = useNodeDuplicate(
     () => ({
       title: t('duplicateModal.title'),
       text: t('duplicateModal.text'),
@@ -84,11 +91,17 @@ function MessageNode({
       type,
       x: positionAbsoluteX,
       y: positionAbsoluteY,
-      retrieveAPICall: () =>
-        TelegramBotsService.getMessage({
-          path: { telegramBotId: telegramBotID, id: message.id },
+      blockQueryOptions: queryOptions({
+        ...telegramBotsGetMessageOptions({
+          path: { telegramBotId: botID, id: message.id },
         }),
-      createAPICall: async ({ images, documents, keyboard, ...data }) => {
+        staleTime: 1000 * 60 * 5,
+      }),
+      diagramBlockQueryOptions: (id) =>
+        extendedTelegramBotsGetDiagramMessageOptions({
+          path: { telegramBotId: botID, id },
+        }),
+      createBlock: async ({ images, documents, keyboard, ...data }) => {
         const processMedia = (media: (MessageImage | MessageDocument)[]) =>
           Promise.all(
             media.map<
@@ -105,9 +118,9 @@ function MessageNode({
           processMedia(documents ?? []),
         ]);
 
-        return TelegramBotsService.createMessage({
+        const result = await TelegramBotsService.createMessage({
           ...formDataBodySerializer,
-          path: { telegramBotId: telegramBotID },
+          path: { telegramBotId: botID },
           body: {
             ...data,
             images: processedImages,
@@ -118,14 +131,25 @@ function MessageNode({
               type: keyboard.type as unknown as MessageKeyboardTypeEnum,
             },
           },
+          throwOnError: true,
         });
+
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetMessageListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramMessageListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+          refetchType: 'none',
+        });
+
+        return result.data;
       },
-      diagramAPICall: (id) =>
-        TelegramBotsService.getDiagramMessage({
-          path: { telegramBotId: telegramBotID, id },
-        }),
     }),
-    [message.id, id, positionAbsoluteX, positionAbsoluteY, i18n.language],
+    [i18n.language, id, botID, message.id, positionAbsoluteX, positionAbsoluteY],
   );
 
   const nodeHandlerProps: Pick<NodeHandleProps, 'objectType' | 'objectID'> = {
@@ -145,7 +169,7 @@ function MessageNode({
         setLoadingConfirmModal(true);
 
         const { error } = await TelegramBotsService.deleteMessage({
-          path: { telegramBotId: telegramBotID, id: message.id },
+          path: { telegramBotId: botID, id: message.id },
         });
 
         if (error) {
@@ -157,7 +181,31 @@ function MessageNode({
           return;
         }
 
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetMessageListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetMessageQueryKey({
+            path: { telegramBotId: botID, id: message.id },
+          }),
+          refetchType: 'none',
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramMessageListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+          refetchType: 'none',
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramMessageQueryKey({
+            path: { telegramBotId: botID, id: message.id },
+          }),
+        });
+
         reactFlow.setNodes((prevNodes) => prevNodes.filter((node) => node.id !== id));
+
         hideConfirmModal();
         createMessageToast({
           message: t('messages.delete.success'),

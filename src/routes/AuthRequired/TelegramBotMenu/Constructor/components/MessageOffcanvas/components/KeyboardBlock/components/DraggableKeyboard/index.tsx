@@ -13,8 +13,6 @@ import DroppableKeyboardRows from './components/DroppableKeyboardRows';
 
 import cn from 'utils/cn';
 
-import type { FormValues } from '../../../..';
-
 export type { KeyboardButton } from './components/DraggableKeyboardButton';
 export type { KeyboardRow } from './components/DraggableKeyboardRow';
 
@@ -28,7 +26,7 @@ function DraggableKeyboard({
   ...props
 }: DraggableKeyboardProps): ReactElement {
   function handleDragEnd(
-    form: FormikProps<FormValues>,
+    form: FormikProps<any>,
     field: FieldInputProps<KeyboardRow[]>,
     { source, destination, type }: DropResult,
   ): void {

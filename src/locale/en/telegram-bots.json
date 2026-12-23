@@ -1,23 +1,31 @@
 {
+  "addBotModal": {
+    "actionButton": "Add",
+    "messages": {
+      "error": "Failed to add the Telegram bot.",
+      "success": "You have successfully added the Telegram bot."
+    },
+    "privateSwitch": {
+      "label": "Make private"
+    },
+    "title": "Adding a Telegram bot",
+    "tokenInput": {
+      "placeholder": "Enter API-token"
+    }
+  },
+  "bots": {
+    "item": {
+      "menuButton": "Telegram bot menu"
+    },
+    "placeholders": {
+      "empty": "You don't have any added Telegram bots yet"
+    }
+  },
   "header": {
-    "addTelegramBotButton": "Add Telegram bot",
+    "addBotButton": {
+      "text": "Add Telegram bot"
+    },
     "title": "Added Telegram bots"
   },
-  "placeholders": {
-    "empty": "You don't have any added Telegram bots yet"
-  },
-  "telegramBotAdditionModal": {
-    "addButton": "Add",
-    "apiTokenInputPlaceholder": "Enter API-token",
-    "messages": {
-      "createTelegramBot": {
-        "error": "Failed to add the Telegram bot.",
-        "success": "You have successfully added the Telegram bot."
-      }
-    },
-    "privateSwitchLabel": "Make private",
-    "title": "Adding a Telegram bot"
-  },
-  "telegramBotMenuLink": "Telegram bot menu",
   "title": "Telegram bots"
 }

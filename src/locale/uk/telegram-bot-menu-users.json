@@ -7,11 +7,6 @@
       "count_many": "{{count}} чатів",
       "count_other": "{{count}} чатів"
     },
-    "messages": {
-      "getChats": {
-        "error": "Не вдалося отримати список чатів."
-      }
-    },
     "table": {
       "body": {
         "allowModal": {
@@ -99,11 +94,6 @@
       "count_few": "{{count}} користувача",
       "count_many": "{{count}} користувачів",
       "count_other": "{{count}} користувачів"
-    },
-    "messages": {
-      "getUsers": {
-        "error": "Не вдалося отримати список користувачів."
-      }
     },
     "table": {
       "body": {

@@ -1,4 +1,4 @@
-import React, { memo, type ReactElement, useId } from 'react';
+import React, { type ReactElement, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Form } from 'formik';
 
@@ -22,7 +22,7 @@ function OffcanvasContent(): ReactElement {
     { keyPrefix: 'actionOffcanvas' },
   );
 
-  const action = useActionOffcanvasStore((state) => state.action);
+  const objectAction = useActionOffcanvasStore((state) => state.objectAction);
 
   const formID = useId();
 
@@ -43,11 +43,11 @@ function OffcanvasContent(): ReactElement {
       </Offcanvas.Body>
       <Offcanvas.Footer>
         <Button form={formID} type='submit' variant='success' className='w-full'>
-          {t('actionButton', { context: action === 'edit' ? 'edit' : 'add' })}
+          {t('actionButton', { context: objectAction as 'add' | 'edit' })}
         </Button>
       </Offcanvas.Footer>
     </>
   );
 }
 
-export default memo(OffcanvasContent);
+export default OffcanvasContent;

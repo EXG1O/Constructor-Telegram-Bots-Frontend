@@ -5,60 +5,24 @@ import { RouteID } from 'routes';
 
 import { createMessageToast } from 'components/ui/ToastContainer';
 
-import type {
-  Options,
-  PaginatedChatList,
-  PaginatedTelegramBotUserList,
-  TelegramBotsGetChatListData,
-  TelegramBotsGetUserListData,
-} from 'api';
-import { TelegramBotsService } from 'api';
+import { prefetchChats } from './components/ChatsBlock/loader';
+import { prefetchUsers } from './components/UsersBlock/loader';
 
 import reverse from 'utils/reverse';
 
-export type ChatPagination = PaginatedChatList;
-export type UserPagination = PaginatedTelegramBotUserList;
+async function loader({ params }: LoaderFunctionArgs): Promise<null> {
+  const botID: number = Number(params.telegramBotID);
 
-export interface LoaderData {
-  chatPagination: ChatPagination;
-  userPagination: UserPagination;
-}
-
-const defaultLimit: (ChatPagination | UserPagination)['limit'] = 20;
-
-async function loader({ params }: LoaderFunctionArgs): Promise<LoaderData> {
-  const fallback = () => {
+  try {
+    await Promise.all([prefetchChats({ botID }), prefetchUsers({ botID })]);
+  } catch {
     createMessageToast({
       message: i18n.t('messages.loader.error'),
       level: 'error',
     });
-    return redirect(reverse(RouteID.TelegramBots));
-  };
-
-  const telegramBotID = Number(params.telegramBotID);
-
-  if (Number.isNaN(telegramBotID)) {
-    throw fallback();
+    throw redirect(reverse(RouteID.TelegramBots));
   }
-
-  const options: Options<
-    TelegramBotsGetChatListData | TelegramBotsGetUserListData,
-    true
-  > = {
-    path: { telegramBotId: telegramBotID },
-    query: { limit: defaultLimit },
-    throwOnError: true,
-  };
-
-  try {
-    const [{ data: chatPagination }, { data: userPagination }] = await Promise.all([
-      TelegramBotsService.getChatList(options),
-      TelegramBotsService.getUserList(options),
-    ]);
-    return { chatPagination, userPagination };
-  } catch {
-    throw fallback();
-  }
+  return null;
 }
 
 export default loader;

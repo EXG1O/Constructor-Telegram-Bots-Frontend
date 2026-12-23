@@ -1,4 +1,4 @@
-import React, { memo, type ReactElement, useId } from 'react';
+import React, { type ReactElement, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Form } from 'formik';
 
@@ -9,13 +9,13 @@ import Offcanvas from 'components/ui/Offcanvas';
 
 import CreateBlock from './CreateBlock';
 import TypeBlock from './TypeBlock';
+import { Type } from './TypeBlock/types';
 import UpdateBlock from './UpdateBlock';
 
 import FormToggleSection from '../../FormToggleSection';
 import NameBlock from '../../NameBlock';
 
 import { useDatabaseOperationOffcanvasStore } from '../store';
-import { getCreateBlockOpen, getUpdateBlockOpen } from '../utils';
 
 function OffcanvasContent(): ReactElement {
   const { t } = useTranslation<`${RouteID.TelegramBotMenuConstructor}`, any>(
@@ -35,13 +35,13 @@ function OffcanvasContent(): ReactElement {
           <TypeBlock className='mb-3' />
           <FormToggleSection
             name='type'
-            getOpen={(field) => getCreateBlockOpen(field.value)}
+            getOpen={(field) => field.value === Type.Create}
           >
             <CreateBlock />
           </FormToggleSection>
           <FormToggleSection
             name='type'
-            getOpen={(field) => getUpdateBlockOpen(field.value)}
+            getOpen={(field) => field.value === Type.Update}
           >
             <UpdateBlock />
           </FormToggleSection>
@@ -49,11 +49,11 @@ function OffcanvasContent(): ReactElement {
       </Offcanvas.Body>
       <Offcanvas.Footer>
         <Button form={formID} type='submit' variant='success' className='w-full'>
-          {t('actionButton', { context: action === 'edit' ? 'edit' : 'add' })}
+          {t('actionButton', { context: action as 'add' | 'edit' })}
         </Button>
       </Offcanvas.Footer>
     </>
   );
 }
 
-export default memo(OffcanvasContent);
+export default OffcanvasContent;

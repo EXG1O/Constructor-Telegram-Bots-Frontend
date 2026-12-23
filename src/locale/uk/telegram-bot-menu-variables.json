@@ -1,20 +1,15 @@
 {
-  "system": {
+  "systemVariablesBlock": {
     "title": "Системні змінні"
   },
   "title": "Змінні",
-  "user": {
+  "userVariablesBlock": {
     "footer": {
-      "variableCount_one": "{{count}} змінна",
-      "variableCount_two": "{{count}} змінних",
-      "variableCount_few": "{{count}} змінних",
-      "variableCount_many": "{{count}} змінних",
-      "variableCount_other": "{{count}} змінних"
-    },
-    "messages": {
-      "getVariables": {
-        "error": "Не вдалося отримати список змінних."
-      }
+      "count_one": "{{count}} змінна",
+      "count_two": "{{count}} змінних",
+      "count_few": "{{count}} змінних",
+      "count_many": "{{count}} змінних",
+      "count_other": "{{count}} змінних"
     },
     "table": {
       "placeholders": {

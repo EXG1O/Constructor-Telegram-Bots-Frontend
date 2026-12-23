@@ -10,9 +10,7 @@ import TableContext, { type TableContextProps } from './contexts/TableContext';
 
 import cn from 'utils/cn';
 
-export type Size = 'xs' | 'sm' | 'md';
-
-export const DEFAULT_SIZE: Size = 'md';
+import { DEFAULT_SIZE } from './defaults';
 
 export interface TableProps
   extends TableHTMLAttributes<HTMLTableElement>, Partial<TableContextProps> {}

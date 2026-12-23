@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 
 import type { RouteID } from 'routes';
 
-import cn from 'utils/cn';
+import useUsersQuery from '../hooks/useUsersQuery';
 
-import { useUsersBlockStore } from '../store';
+import cn from 'utils/cn';
 
 export interface BlockFooterProps extends Omit<
   HTMLAttributes<HTMLElement>,
@@ -18,7 +18,7 @@ function BlockFooter({ className, ...props }: BlockFooterProps): ReactElement | 
     { keyPrefix: 'usersBlock.footer' },
   );
 
-  const count = useUsersBlockStore((state) => state.count);
+  const { data: count } = useUsersQuery({ select: (data) => data.count });
 
   return count ? (
     <small

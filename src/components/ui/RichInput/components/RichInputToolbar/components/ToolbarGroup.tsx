@@ -4,8 +4,9 @@ import { cva } from 'class-variance-authority';
 
 import cn from 'utils/cn';
 
-import { DEFAULT_SIZE } from '../../..';
+import { DEFAULT_SIZE } from '../../../defaults';
 import { useRichInputStore } from '../../../store';
+import type { Size } from '../../../types';
 
 export const toolbarGroupVariants = cva(['inline-flex'], {
   variants: {
@@ -13,7 +14,7 @@ export const toolbarGroupVariants = cva(['inline-flex'], {
       sm: ['gap-2.25'],
       md: ['gap-2.5'],
       lg: ['gap-2.75'],
-    },
+    } satisfies Record<Size, any[]>,
   },
   defaultVariants: {
     size: DEFAULT_SIZE,

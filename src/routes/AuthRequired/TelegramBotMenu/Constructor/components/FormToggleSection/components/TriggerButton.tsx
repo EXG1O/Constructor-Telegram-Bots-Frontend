@@ -14,13 +14,13 @@ export interface TriggerButtonProps extends ButtonProps {
 
 const TriggerButton = forwardRef<HTMLButtonElement, TriggerButtonProps>(
   ({ variant, openProps, closedProps, className, ...props }, ref) => {
-    const open = useFormToggleSectionStore((state) => state.open);
+    const isOpen = useFormToggleSectionStore((state) => state.open);
 
     const {
       variant: activeVariant,
       className: activeClassName,
       ...activeProps
-    } = (open ? openProps : closedProps) ?? {};
+    } = (isOpen ? openProps : closedProps) ?? {};
 
     return (
       <Collapsible.Trigger asChild>
@@ -31,7 +31,7 @@ const TriggerButton = forwardRef<HTMLButtonElement, TriggerButtonProps>(
           variant={
             variant === undefined
               ? activeVariant === undefined
-                ? open
+                ? isOpen
                   ? 'secondary'
                   : 'dark'
                 : activeVariant

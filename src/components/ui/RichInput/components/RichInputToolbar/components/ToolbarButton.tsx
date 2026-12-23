@@ -15,8 +15,12 @@ import IconButton, { type IconButtonProps } from 'components/ui/IconButton';
 
 import cn from 'utils/cn';
 
-import type { Size } from '../../..';
 import { useRichInputStore } from '../../../store';
+import type { Size } from '../../../types';
+
+export interface ToolbarButtonProps extends Omit<IconButtonProps, 'size'> {
+  format: string;
+}
 
 const SIZE_MAP: Record<Size, NonNullable<IconButtonProps['size']>> = {
   sm: 'xs',
@@ -34,10 +38,6 @@ const ICON_MAP: Record<string, LucideIcon> = {
   blockquote: Quote,
   clean: Eraser,
 };
-
-export interface ToolbarButtonProps extends Omit<IconButtonProps, 'size'> {
-  format: string;
-}
 
 const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
   ({ format, className, children, ...props }, ref) => {

@@ -7,6 +7,8 @@ import Popover from 'components/ui/Popover';
 
 import useTelegramBotVariablesPopover from '../hooks/useTelegramBotVariablesPopover';
 
+import composeHandlers from 'utils/composeHandlers';
+
 export interface SelectButtonProps extends Omit<ButtonProps, 'size' | 'children'> {
   variable: string;
 }
@@ -18,14 +20,13 @@ function SelectButton({
 }: SelectButtonProps): ReactElement {
   const { onSelect } = useTelegramBotVariablesPopover();
 
-  function handleClick(event: React.MouseEvent<HTMLButtonElement>): void {
-    onClick?.(event);
-    onSelect(variable);
-  }
-
   return (
     <Popover.Close asChild>
-      <IconButton {...props} size='sm' onClick={handleClick}>
+      <IconButton
+        {...props}
+        size='sm'
+        onClick={composeHandlers((_event) => onSelect(variable), onClick)}
+      >
         <ArrowRight />
       </IconButton>
     </Popover.Close>

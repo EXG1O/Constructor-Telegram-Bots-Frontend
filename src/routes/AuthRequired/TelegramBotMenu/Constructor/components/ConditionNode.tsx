@@ -1,13 +1,14 @@
 import React, { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { queryOptions } from '@tanstack/react-query';
 import {
   type Node as RFNode,
   type NodeProps as RFNodeProps,
   useReactFlow,
 } from '@xyflow/react';
+import { queryClient } from 'tanstack-query';
 
 import type { RouteID } from 'routes';
-import { useTelegramBotStore } from 'routes/AuthRequired/TelegramBotMenu/Root/store';
 
 import { useConfirmModalStore } from 'components/shared/ConfirmModal/store';
 import { createMessageToast } from 'components/ui/ToastContainer';
@@ -16,22 +17,28 @@ import { useConditionOffcanvasStore } from './ConditionOffcanvas/store';
 import Node from './Node';
 import type { NodeHandleProps } from './Node/components/NodeHandle';
 
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
+
 import useNodeDuplicate from './Node/hooks/useNodeDuplicate';
 
 import {
-  type Condition,
   ConnectionHandlePosition,
   type DiagramCondition,
   TelegramBotsService,
 } from 'api';
+import {
+  telegramBotsGetConditionListQueryKey,
+  telegramBotsGetConditionOptions,
+  telegramBotsGetConditionQueryKey,
+  telegramBotsGetDiagramConditionListQueryKey,
+  telegramBotsGetDiagramConditionQueryKey,
+} from 'api/client/@tanstack/react-query.gen';
 
 import type { NodeType } from '../enums';
+import { extendedTelegramBotsGetDiagramConditionOptions } from '../queries';
 
 export interface ConditionNodeProps extends RFNodeProps<
-  RFNode<
-    Omit<DiagramCondition, 'x' | 'y' | 'source_connections'>,
-    typeof NodeType.Condition
-  >
+  RFNode<DiagramCondition, typeof NodeType.Condition>
 > {}
 
 function ConditionNode({
@@ -48,17 +55,17 @@ function ConditionNode({
 
   const reactFlow = useReactFlow();
 
-  const telegramBotID = useTelegramBotStore((state) => state.telegramBot!.id);
+  const botID = useRequireTelegramBotID();
 
   const showEditConditionOffcanvas = useConditionOffcanvasStore(
     (state) => state.showOffcanvas,
   );
 
-  const showConfirmModal = useConfirmModalStore((state) => state.setShow);
-  const hideConfirmModal = useConfirmModalStore((state) => state.setHide);
+  const showConfirmModal = useConfirmModalStore((state) => state.showModal);
+  const hideConfirmModal = useConfirmModalStore((state) => state.hideModal);
   const setLoadingConfirmModal = useConfirmModalStore((state) => state.setLoading);
 
-  const handleDuplicate = useNodeDuplicate<Condition>(
+  const handleDuplicate = useNodeDuplicate(
     () => ({
       title: t('duplicateModal.title'),
       text: t('duplicateModal.text'),
@@ -70,21 +77,39 @@ function ConditionNode({
       type,
       x: positionAbsoluteX,
       y: positionAbsoluteY,
-      retrieveAPICall: () =>
-        TelegramBotsService.getCondition({
-          path: { telegramBotId: telegramBotID, id: condition.id },
+      blockQueryOptions: queryOptions({
+        ...telegramBotsGetConditionOptions({
+          path: { telegramBotId: botID, id: condition.id },
         }),
-      createAPICall: (data) =>
-        TelegramBotsService.createCondition({
-          path: { telegramBotId: telegramBotID },
+        staleTime: 1000 * 60 * 5,
+      }),
+      diagramBlockQueryOptions: (id) =>
+        extendedTelegramBotsGetDiagramConditionOptions({
+          path: { telegramBotId: botID, id },
+        }),
+      createBlock: async (data) => {
+        const result = await TelegramBotsService.createCondition({
+          path: { telegramBotId: botID },
           body: data,
-        }),
-      diagramAPICall: (id) =>
-        TelegramBotsService.getDiagramCondition({
-          path: { telegramBotId: telegramBotID, id },
-        }),
+          throwOnError: true,
+        });
+
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetConditionListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramConditionListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+          refetchType: 'none',
+        });
+
+        return result.data;
+      },
     }),
-    [condition.id, id, positionAbsoluteX, positionAbsoluteY, i18n.language],
+    [i18n.language, id, botID, condition.id, positionAbsoluteX, positionAbsoluteY],
   );
 
   const nodeHandlerProps: Pick<
@@ -104,7 +129,7 @@ function ConditionNode({
         setLoadingConfirmModal(true);
 
         const { error } = await TelegramBotsService.deleteCondition({
-          path: { telegramBotId: telegramBotID, id: condition.id },
+          path: { telegramBotId: botID, id: condition.id },
         });
 
         if (error) {
@@ -116,7 +141,31 @@ function ConditionNode({
           return;
         }
 
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetConditionListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetConditionQueryKey({
+            path: { telegramBotId: botID, id: condition.id },
+          }),
+          refetchType: 'none',
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramConditionListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+          refetchType: 'none',
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramConditionQueryKey({
+            path: { telegramBotId: botID, id: condition.id },
+          }),
+        });
+
         reactFlow.setNodes((prevNodes) => prevNodes.filter((node) => node.id !== id));
+
         hideConfirmModal();
         createMessageToast({
           message: t('messages.delete.success'),
