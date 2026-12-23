@@ -14,8 +14,6 @@ import Button, { type ButtonProps } from 'components/ui/Button';
 
 import type { KeyboardRow } from './DraggableKeyboard';
 
-import type { FormValues } from '../../..';
-
 export interface AddKeyboardRowButtonProps extends Omit<
   ButtonProps,
   'size' | 'variant' | 'children'
@@ -31,7 +29,7 @@ function AddKeyboardRowButton({
   );
 
   function handleClick(
-    form: FormikProps<FormValues>,
+    form: FormikProps<any>,
     field: FieldInputProps<KeyboardRow[]>,
     event: React.MouseEvent<HTMLButtonElement>,
   ): void {

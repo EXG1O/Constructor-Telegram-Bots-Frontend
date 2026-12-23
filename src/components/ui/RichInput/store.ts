@@ -1,9 +1,10 @@
 import Quill from 'quill';
 import { createStore } from 'zustand';
 
-import { DEFAULT_FORMATS, DEFAULT_SIZE, type Size } from '.';
-
 import createZustandContext, { type BaseState } from 'utils/createZustandContext';
+
+import { DEFAULT_FORMATS, DEFAULT_SIZE } from './defaults';
+import type { Size } from './types';
 
 export interface StateData {
   toolbarElement: HTMLDivElement | null;
@@ -23,13 +24,13 @@ export interface StateData {
 }
 
 export interface StateActions {
-  setToolbarElement: (toolbarElement: StateData['toolbarElement']) => void;
-  setEditorElement: (editorElement: StateData['editorElement']) => void;
+  setToolbarElement: (toolbarElement: HTMLDivElement | null) => void;
+  setEditorElement: (editorElement: HTMLDivElement | null) => void;
 
   initQuill: () => void;
-  setReadOnly: (readOnly: NonNullable<StateData['readOnly']>) => void;
-  setValue: (value: NonNullable<StateData['value']>) => void;
-  setPlaceholder: (placeholder: NonNullable<StateData['placeholder']>) => void;
+  setReadOnly: (readOnly: boolean) => void;
+  setValue: (value: string) => void;
+  setPlaceholder: (placeholder: string) => void;
 }
 
 export type State = BaseState<StoreProps> & StateData & StateActions;
@@ -41,7 +42,7 @@ export interface StoreProps extends Partial<
 function getData({
   size = DEFAULT_SIZE,
   invalid = false,
-  formats = DEFAULT_FORMATS,
+  formats = [...DEFAULT_FORMATS],
   ...rest
 }: StoreProps): Omit<StateData, 'toolbarElement' | 'editorElement' | 'quill'> {
   return { ...rest, size, invalid, formats };
@@ -118,11 +119,11 @@ export const [RichInputStoreProvider, useRichInputStore] = createZustandContext(
 
         onMount?.(quill);
       },
-      setReadOnly: (readOnly) => {
-        set({ readOnly });
+      setReadOnly: (isReadOnly) => {
+        set({ readOnly: isReadOnly });
 
         const { quill } = get();
-        quill?.[readOnly ? 'disable' : 'enable']();
+        quill?.[isReadOnly ? 'disable' : 'enable']();
       },
       setValue: (value) => {
         set({ value });

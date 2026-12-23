@@ -69,8 +69,8 @@ const Offcanvas = forwardRef<HTMLDivElement, OffcanvasProps>(
         <DialogPortal>
           <DialogOverlay
             className={cn(
-              'fixed',
               Z_INDEX.OFFCANVAS,
+              'fixed',
               'inset-0',
               'bg-black/50',
               'duration-300',
@@ -85,8 +85,8 @@ const Offcanvas = forwardRef<HTMLDivElement, OffcanvasProps>(
             ref={ref}
             aria-describedby={undefined}
             className={cn(
-              'fixed',
               Z_INDEX.OFFCANVAS,
+              'fixed',
               'inset-y-0',
               'left-0',
               'flex',

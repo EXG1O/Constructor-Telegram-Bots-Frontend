@@ -5,12 +5,10 @@ import { Search, X } from 'lucide-react';
 
 import Button from 'components/ui/Button';
 import IconButton, { type IconButtonProps } from 'components/ui/IconButton';
-import SimpleInput, {
-  DEFAULT_SIZE,
-  type SimpleInputProps,
-  type Size,
-} from 'components/ui/SimpleInput';
+import SimpleInput, { type SimpleInputProps } from 'components/ui/SimpleInput';
 import type { SimpleInputEditorProps } from 'components/ui/SimpleInput/components/SimpleInputEditor';
+import { DEFAULT_SIZE } from 'components/ui/SimpleInput/defaults';
+import type { Size } from 'components/ui/SimpleInput/types';
 
 import cn from 'utils/cn';
 import composeHandlers from 'utils/composeHandlers';
@@ -21,7 +19,7 @@ const containerVariants = cva(['group', 'inline-flex'], {
       sm: ['gap-2'],
       md: ['gap-3'],
       lg: ['gap-4'],
-    },
+    } satisfies Record<Size, any[]>,
   },
   defaultVariants: {
     size: DEFAULT_SIZE,
@@ -36,7 +34,7 @@ const labelVariants = cva(
         sm: ['rounded-l-sm', 'px-2', 'py-1', '[&_svg]:size-4'],
         md: ['rounded-l-md', 'px-2.5', 'py-1.5', '[&_svg]:size-4.5'],
         lg: ['rounded-l-lg', 'px-3', 'py-2', '[&_svg]:size-5'],
-      },
+      } satisfies Record<Size, any[]>,
     },
     defaultVariants: {
       size: DEFAULT_SIZE,
@@ -50,7 +48,7 @@ const inputEditorVariants = cva([], {
       sm: ['pr-6'],
       md: ['pr-7.5'],
       lg: ['pr-9'],
-    },
+    } satisfies Record<Size, any[]>,
   },
   defaultVariants: {
     size: DEFAULT_SIZE,
@@ -63,7 +61,7 @@ const cancelButtonVariants = cva(['absolute', 'top-1/2', '-translate-y-1/2'], {
       sm: ['right-1.75'],
       md: ['right-2.25'],
       lg: ['right-3'],
-    },
+    } satisfies Record<Size, any[]>,
   },
   defaultVariants: {
     size: DEFAULT_SIZE,

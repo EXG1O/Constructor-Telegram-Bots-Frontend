@@ -10,6 +10,8 @@ import UserTableRow from './components/UserTableRow';
 
 import { Mode } from '../BlockToolbar/components/ModeTabs';
 
+import useUsersQuery from '../../hooks/useUsersQuery';
+
 import cn from 'utils/cn';
 
 import { useUsersBlockStore } from '../../store';
@@ -27,13 +29,17 @@ function BlockTable({
 
   const search = useUsersBlockStore((state) => state.search);
   const mode = useUsersBlockStore((state) => state.mode);
-  const users = useUsersBlockStore((state) => state.users);
-  const loading = useUsersBlockStore((state) => state.loading);
+
+  const {
+    data: users,
+    isSuccess,
+    isPlaceholderData,
+  } = useUsersQuery({ select: (data) => data.results });
 
   return (
     <div className='overflow-hidden rounded-sm'>
       <Table {...props} striped className={cn('align-middle', className)}>
-        {!loading ? (
+        {isSuccess && !isPlaceholderData ? (
           users.length ? (
             <>
               <Table.Header className='text-nowrap'>

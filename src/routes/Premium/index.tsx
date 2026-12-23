@@ -1,9 +1,11 @@
 import React, { type ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { Heart, Star } from 'lucide-react';
+import { queryClient } from 'tanstack-query';
+import { extendedUsersGetUserOptions } from 'tanstack-query/queries';
 
 import type { RouteID } from 'routes';
-import useRootRouteLoaderData from 'routes/Root/hooks/useRootRouteLoaderData';
 
 import LoginButton from 'components/shared/LoginButton';
 import Block from 'components/ui/Block';
@@ -15,41 +17,44 @@ import Spinner from 'components/ui/Spinner';
 import Tabs from 'components/ui/Tabs';
 import { createMessageToast } from 'components/ui/ToastContainer';
 
-import usePremiumRouteLoaderData from './hooks/usePremiumRouteLoaderData';
-
-import { PremiumService } from 'api';
+import { premiumGetSubscriptionPriceCheckoutOptions } from 'api/client/@tanstack/react-query.gen';
 
 import cn from 'utils/cn';
 
-const featureNames: string[] = ['priorityMode'];
+import { extendedPremiumGetSubscriptionPriceListOptions } from './queries';
+
+const FEATURE_NAMES = ['priorityMode'] as const satisfies readonly string[];
 
 function Premium(): ReactElement {
   const { t } = useTranslation<`${RouteID.Premium}`, any>('premium');
 
-  const { user } = useRootRouteLoaderData();
-  const { prices } = usePremiumRouteLoaderData();
+  const { data: user } = useQuery(extendedUsersGetUserOptions());
+  const { data: prices } = useSuspenseQuery(
+    extendedPremiumGetSubscriptionPriceListOptions(),
+  );
 
   const [activePriceID, setActivePriceID] = useState<number>(prices[0].id);
-  const [featuresOpen, setFeaturesOpen] = useState<boolean>(false);
-  const [loading, setLoading] = useState<boolean>(false);
+  const [isFeaturesOpen, setFeaturesOpen] = useState<boolean>(false);
+  const [isLoading, setLoading] = useState<boolean>(false);
 
   async function handleSubmit(): Promise<void> {
     setLoading(true);
 
-    const { data, error } = await PremiumService.getSubscriptionPriceCheckout({
-      path: { id: activePriceID },
-    });
-
-    if (error || !data) {
+    try {
+      const result = await queryClient.query({
+        ...premiumGetSubscriptionPriceCheckoutOptions({ path: { id: activePriceID } }),
+        staleTime: 1000 * 60 * 5,
+      });
+      window.location.href = result.url;
+    } catch {
       createMessageToast({
         message: t('messages.getCheckout.error'),
         level: 'error',
       });
-    } else {
-      window.location.href = data.url;
+      return;
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   }
 
   function handleChange(value: string): void {
@@ -117,14 +122,14 @@ function Premium(): ReactElement {
               ))}
             </Tabs>
             <Collapsible
-              open={featuresOpen}
+              open={isFeaturesOpen}
               className='w-full'
               onOpenChange={setFeaturesOpen}
             >
               <Collapsible.Trigger asChild>
                 <Button
                   size='sm'
-                  variant={featuresOpen ? 'secondary' : 'dark'}
+                  variant={isFeaturesOpen ? 'secondary' : 'dark'}
                   className='w-full data-[state=open]:rounded-b-none'
                 >
                   {t('subscription.features.button')}
@@ -133,7 +138,7 @@ function Premium(): ReactElement {
               <Collapsible.Body>
                 <List striped>
                   <ul className='w-full overflow-hidden rounded-md rounded-t-none'>
-                    {featureNames.map((name) => (
+                    {FEATURE_NAMES.map((name) => (
                       <List.Item
                         key={name}
                         className='flex flex-col gap-0.75 px-2.5 py-1.5'
@@ -154,11 +159,11 @@ function Premium(): ReactElement {
               <div className='flex w-full flex-col gap-1'>
                 <Button
                   variant='dark'
-                  disabled={loading}
+                  disabled={isLoading}
                   className='w-full'
                   onClick={handleSubmit}
                 >
-                  {!loading ? (
+                  {!isLoading ? (
                     <>
                       <Heart className='fill-danger text-danger' />
                       {user.subscription && !user.subscription.is_expired

@@ -4,8 +4,8 @@ import IconButton, { type IconButtonProps } from 'components/ui/IconButton';
 
 import cn from 'utils/cn';
 
-import type { Size } from '../../..';
 import { useCodeInputStore } from '../../../store';
+import type { Size } from '../../../types';
 
 const SIZE_MAP: Record<Size, NonNullable<IconButtonProps['size']>> = {
   sm: 'xs',

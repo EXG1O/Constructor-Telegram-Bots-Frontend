@@ -1,6 +1,7 @@
 import React, { type HTMLAttributes, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { queryClient } from 'tanstack-query';
 
 import { RouteID } from 'routes';
 
@@ -8,6 +9,7 @@ import { useConfirmModalStore } from 'components/shared/ConfirmModal/store';
 import Button from 'components/ui/Button';
 import { createMessageToast } from 'components/ui/ToastContainer';
 
+import type { RequestResult } from 'api';
 import { UsersService } from 'api';
 
 import cn from 'utils/cn';
@@ -28,36 +30,57 @@ function ActionButtonGroup({
 
   const navigate = useNavigate();
 
-  const showConfirmModal = useConfirmModalStore((state) => state.setShow);
-  const hideConfirmModal = useConfirmModalStore((state) => state.setHide);
+  const showBaseConfirmModal = useConfirmModalStore((state) => state.showModal);
+  const hideConfirmModal = useConfirmModalStore((state) => state.hideModal);
   const setLoadingConfirmModal = useConfirmModalStore((state) => state.setLoading);
 
-  function handleLogoutAllClick(): void {
-    showConfirmModal({
-      title: t('logoutAllModal.title'),
-      text: t('logoutAllModal.text'),
+  function showConfirmModal({
+    title,
+    text,
+    api,
+    successMessage,
+    errorMessage,
+  }: {
+    title: string;
+    text: string;
+    api: () => RequestResult<any, any, false>;
+    successMessage: string;
+    errorMessage: string;
+  }): void {
+    showBaseConfirmModal({
+      title,
+      text,
       onConfirm: async () => {
         setLoadingConfirmModal(true);
 
-        const { error } = await UsersService.postUserLogoutAll();
+        const { error } = await api();
 
         if (error) {
           createMessageToast({
-            message: t('logoutAllModal.messages.logoutAll.error'),
+            message: errorMessage,
             level: 'error',
           });
           setLoadingConfirmModal(false);
           return;
         }
 
+        queryClient.removeQueries();
+
         hideConfirmModal();
-        createMessageToast({
-          message: t('logoutAllModal.messages.logoutAll.success'),
-          level: 'success',
-        });
+        createMessageToast({ message: successMessage, level: 'success' });
         navigate(reverse(RouteID.Home));
       },
       onCancel: null,
+    });
+  }
+
+  function handleLogoutAllClick(): void {
+    showConfirmModal({
+      title: t('logoutAllModal.title'),
+      text: t('logoutAllModal.text'),
+      api: () => UsersService.postUserLogoutAll(),
+      successMessage: t('logoutAllModal.messages.success'),
+      errorMessage: t('logoutAllModal.messages.error'),
     });
   }
 
@@ -65,28 +88,9 @@ function ActionButtonGroup({
     showConfirmModal({
       title: t('deleteModal.title'),
       text: t('deleteModal.text'),
-      onConfirm: async () => {
-        setLoadingConfirmModal(true);
-
-        const { error } = await UsersService.deleteUser();
-
-        if (error) {
-          createMessageToast({
-            message: t('deleteModal.messages.delete.error'),
-            level: 'error',
-          });
-          setLoadingConfirmModal(false);
-          return;
-        }
-
-        hideConfirmModal();
-        createMessageToast({
-          message: t('deleteModal.messages.delete.success'),
-          level: 'success',
-        });
-        navigate(reverse(RouteID.Home));
-      },
-      onCancel: null,
+      api: () => UsersService.deleteUser(),
+      successMessage: t('deleteModal.messages.success'),
+      errorMessage: t('deleteModal.messages.error'),
     });
   }
 

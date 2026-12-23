@@ -1,27 +1,28 @@
 import { redirect } from 'react-router-dom';
 import i18n from 'i18n';
 import type { TOptions } from 'i18next';
+import { queryClient } from 'tanstack-query';
 
 import { RouteID } from 'routes';
 
 import { createMessageToast } from 'components/ui/ToastContainer';
 
-import { PremiumService, type SubscriptionPrice } from 'api';
+import type { SubscriptionPrice } from 'api';
 
 import reverse from 'utils/reverse';
+
+import { extendedPremiumGetSubscriptionPriceListOptions } from './queries';
 
 interface StrictTOptions extends TOptions {
   ns: `${RouteID.Premium}`;
 }
 
-export interface LoaderData {
-  prices: SubscriptionPrice[];
-}
+async function loader(): Promise<null> {
+  let data: SubscriptionPrice[];
 
-async function loader(): Promise<LoaderData> {
-  const { data, error } = await PremiumService.getSubscriptionPriceList();
-
-  if (error || !data) {
+  try {
+    data = await queryClient.query(extendedPremiumGetSubscriptionPriceListOptions());
+  } catch {
     createMessageToast({
       message: i18n.t('messages.loader.error'),
       level: 'error',
@@ -41,7 +42,7 @@ async function loader(): Promise<LoaderData> {
     throw redirect(reverse(RouteID.Home));
   }
 
-  return { prices: data };
+  return null;
 }
 
 export default loader;

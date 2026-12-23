@@ -24,11 +24,6 @@
     "inputPlaceholder": "Search"
   },
   "telegramBotContent": {
-    "messages": {
-      "getTelegramBot": {
-        "error": "Failed to retrieve Telegram bot data."
-      }
-    },
     "table": {
       "addedDate": {
         "header": "Added"
@@ -82,12 +77,14 @@
         "empty": "You haven't added any temporary variables yet"
       }
     },
-    "types": {
-      "database": "Database",
-      "other": "Other variables",
-      "system": "System variables",
-      "temporary": "Temporary variables",
-      "user": "User variables"
+    "typeSelect": {
+      "values": {
+        "database": "Database",
+        "other": "Other variables",
+        "system": "System variables",
+        "temporary": "Temporary variables",
+        "user": "User variables"
+      }
     },
     "userVariables": {
       "placeholders": {

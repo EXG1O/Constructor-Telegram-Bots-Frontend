@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { defaultURL } from './components/URLPopoverBody';
+import { DEFAULT_URL } from './components/URLPopoverBody';
 
 import type { Media, ResultData } from './types';
 
@@ -53,7 +53,7 @@ export const useMediaPopoverStore = create<State>((set) => ({
   initialize: (params) => set(getInitialData(params)),
 
   toggleMode: (mode) =>
-    set({ mode, action: 'add', url: mode === 'url' ? defaultURL : null, errors: {} }),
+    set({ mode, action: 'add', url: mode === 'url' ? DEFAULT_URL : null, errors: {} }),
 
   setURL: (url) => set({ url }),
   setErrors: (errors) => set({ errors }),

@@ -1,10 +1,14 @@
 import React, { type ReactElement } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
+import { useRouteError } from 'react-router-dom';
 
 import Page from 'components/ui/Page';
 
 function ErrorBoundary(): ReactElement {
   const { t } = useTranslation('error-boundary');
+
+  const error = useRouteError();
+  console.error(error);
 
   const title: string = t('title');
 

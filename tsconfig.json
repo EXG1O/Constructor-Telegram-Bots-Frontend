@@ -24,7 +24,9 @@
       "utils/*": ["./src/utils/*"],
       "tokens/*": ["./src/tokens/*"],
       "constants/*": ["./src/constants/*"],
-      "enums/*": ["./src/enums/*"]
+      "enums/*": ["./src/enums/*"],
+      "tanstack-query": ["./src/tanstack-query"],
+      "tanstack-query/*": ["./src/tanstack-query/*"]
     }
   },
   "include": ["./**/*.ts", "./**/*.tsx"],

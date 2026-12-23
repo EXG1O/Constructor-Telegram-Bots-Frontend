@@ -1,6 +1,6 @@
 import type { DefaultTypeOnly } from './types';
 
-export const defaultDefaultTypeOnly: DefaultTypeOnly = {
+export const DEFAULT_DEFAULT_TYPE_ONLY: DefaultTypeOnly = {
   settings: {
     is_compact: true,
     hide_on_click: false,

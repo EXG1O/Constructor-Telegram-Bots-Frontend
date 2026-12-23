@@ -14,7 +14,7 @@ export const blockVariants = cva(['w-full'], {
       primary: ['bg-primary', 'text-primary-foreground'],
     },
     gradient: {
-      true: 'bg-gradient-to-r',
+      true: 'bg-linear-to-r',
     },
     size: {
       sm: ['rounded-md', 'p-1'],

@@ -53,10 +53,10 @@ export default defineConfig([
       },
     },
     rules: {
-      '@typescript-eslint/no-namespace': 'off',
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-empty-object-type': 'off',
       '@typescript-eslint/no-unused-expressions': 'off',
+      '@typescript-eslint/ban-ts-comment': 'off',
 
       '@typescript-eslint/consistent-type-imports': [
         'error',

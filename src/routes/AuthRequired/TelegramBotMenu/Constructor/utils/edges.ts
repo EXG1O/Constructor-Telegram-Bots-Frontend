@@ -146,3 +146,13 @@ export function convertDiagramBlocksToEdges(diagramBlocks: DiagramBlocks): Edge[
     };
   });
 }
+
+export function mergeEdges(sourceEdges: Edge[], targetEdges: Edge[]): Edge[] {
+  const targetEdgesByID = new Map<string, Edge>(
+    targetEdges.map((edge) => [edge.id, edge]),
+  );
+
+  return sourceEdges.map(
+    (sourceEdge) => targetEdgesByID.get(sourceEdge.id) ?? sourceEdge,
+  );
+}

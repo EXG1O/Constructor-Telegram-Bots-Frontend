@@ -1,10 +1,13 @@
 import React, { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { extendedTelegramBotsGetTelegramBotOptions } from 'tanstack-query/queries';
 
 import type { RouteID } from 'routes';
-import { useTelegramBotStore } from 'routes/AuthRequired/TelegramBotMenu/Root/store';
 
 import Tabs, { type TabsProps } from 'components/ui/Tabs';
+
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
 
 import { useUsersBlockStore } from '../../../store';
 
@@ -25,13 +28,18 @@ function ModeTabs(props: ModeTabsProps): ReactElement {
     { keyPrefix: 'usersBlock.toolbar.modeTabs' },
   );
 
-  const botIsPrivate = useTelegramBotStore((state) => state.telegramBot!.is_private);
+  const botID = useRequireTelegramBotID();
 
   const mode = useUsersBlockStore((state) => state.mode);
-  const updateUsers = useUsersBlockStore((state) => state.updateUsers);
+  const setMode = useUsersBlockStore((state) => state.setMode);
+
+  const { data: botIsPrivate } = useSuspenseQuery({
+    ...extendedTelegramBotsGetTelegramBotOptions({ path: { id: botID } }),
+    select: (data) => data.is_private,
+  });
 
   function handleChange(value: string): void {
-    updateUsers({ mode: value as Mode });
+    setMode(value as Mode);
   }
 
   return (

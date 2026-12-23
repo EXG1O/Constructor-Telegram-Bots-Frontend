@@ -22,7 +22,7 @@ function LanguagesDropdown(props: LanguagesDropdownProps): ReactElement {
   const navigate = useNavigate();
   const routeMatches = useMatches();
 
-  const [loading, setLoading] = useState<boolean>(false);
+  const [isLoading, setLoading] = useState<boolean>(false);
 
   function changeLanguage(lang: Language): void {
     setLoading(true);
@@ -43,8 +43,8 @@ function LanguagesDropdown(props: LanguagesDropdownProps): ReactElement {
   return (
     <Dropdown {...props}>
       <Dropdown.Trigger asChild>
-        <Button disabled={loading} variant='primary'>
-          {!loading ? i18n.language.toUpperCase() : <Spinner size='xs' />}
+        <Button disabled={isLoading} variant='primary'>
+          {!isLoading ? i18n.language.toUpperCase() : <Spinner size='xs' />}
         </Button>
       </Dropdown.Trigger>
       <Dropdown.Menu>

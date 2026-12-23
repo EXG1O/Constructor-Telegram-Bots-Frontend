@@ -23,13 +23,13 @@ function Inner({
   const getOpen = useFormToggleSectionStore((state) => state.getOpen);
   const setOpen = useFormToggleSectionStore((state) => state.setOpen);
 
-  const open: boolean = getOpen ? getOpen(field, form) : Boolean(field.value);
+  const isOpen: boolean = getOpen ? getOpen(field, form) : Boolean(field.value);
 
   useEffect(() => {
-    if (open === store.getState().open) return;
-    onOpenChange?.(form, open);
-    setOpen(open);
-  }, [open]);
+    if (isOpen === store.getState().open) return;
+    onOpenChange?.(form, isOpen);
+    setOpen(isOpen);
+  }, [isOpen]);
 
   function handleOpenChange(nextOpen: boolean): void {
     onOpenChange?.(form, nextOpen);
@@ -38,7 +38,7 @@ function Inner({
   }
 
   return (
-    <Collapsible {...props} open={open} onOpenChange={handleOpenChange}>
+    <Collapsible {...props} open={isOpen} onOpenChange={handleOpenChange}>
       {advanced ? children : <Collapsible.Body>{children}</Collapsible.Body>}
     </Collapsible>
   );

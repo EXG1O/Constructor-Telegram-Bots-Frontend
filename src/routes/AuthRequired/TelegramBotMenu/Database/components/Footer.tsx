@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { RouteID } from 'routes';
 
-import useDatabaseRecordsStore from '../hooks/useDatabaseRecordsStore';
+import useRecordsQuery from '../hooks/useRecordsQuery';
 
 import cn from 'utils/cn';
 
@@ -15,7 +15,7 @@ function Footer({ className, ...props }: FooterProps): ReactElement | null {
     { keyPrefix: 'footer' },
   );
 
-  const count = useDatabaseRecordsStore((state) => state.count);
+  const { data: count } = useRecordsQuery({ select: (data) => data.count });
 
   return count ? (
     <small

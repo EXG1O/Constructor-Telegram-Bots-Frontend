@@ -1,9 +1,11 @@
 import React, { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { Check, Shield, ShieldBan, Trash2, UserCheck, UserX, X } from 'lucide-react';
+import { queryClient } from 'tanstack-query';
+import { extendedTelegramBotsGetTelegramBotOptions } from 'tanstack-query/queries';
 
 import type { RouteID } from 'routes';
-import { useTelegramBotStore } from 'routes/AuthRequired/TelegramBotMenu/Root/store';
 
 import { useConfirmModalStore } from 'components/shared/ConfirmModal/store';
 import IconButton from 'components/ui/IconButton';
@@ -11,12 +13,16 @@ import Table from 'components/ui/Table';
 import type { TableRowProps } from 'components/ui/Table/components/TableRow';
 import { createMessageToast } from 'components/ui/ToastContainer';
 
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
+
 import type { Chat, RequestResult } from 'api';
 import { TelegramBotsService } from 'api';
+import {
+  telegramBotsGetChatListQueryKey,
+  telegramBotsGetChatQueryKey,
+} from 'api/client/@tanstack/react-query.gen';
 
 import cn from 'utils/cn';
-
-import { useChatsBlockStore } from '../../../store';
 
 interface ChatTableRowProps extends Omit<TableRowProps, 'children'> {
   chat: Chat;
@@ -28,14 +34,16 @@ function ChatTableRow({ chat, className, ...props }: ChatTableRowProps): ReactEl
     { keyPrefix: 'chatsBlock.table.body' },
   );
 
-  const botID = useTelegramBotStore((state) => state.telegramBot!.id);
-  const botIsPrivate = useTelegramBotStore((state) => state.telegramBot!.is_private);
+  const botID = useRequireTelegramBotID();
 
-  const updateChats = useChatsBlockStore((state) => state.updateChats);
-
-  const showBaseConfirmModal = useConfirmModalStore((state) => state.setShow);
-  const hideConfirmModal = useConfirmModalStore((state) => state.setHide);
+  const showBaseConfirmModal = useConfirmModalStore((state) => state.showModal);
+  const hideConfirmModal = useConfirmModalStore((state) => state.hideModal);
   const setLoadingConfirmModal = useConfirmModalStore((state) => state.setLoading);
+
+  const { data: botIsPrivate } = useSuspenseQuery({
+    ...extendedTelegramBotsGetTelegramBotOptions({ path: { id: botID } }),
+    select: (data) => data.is_private,
+  });
 
   function showConfirmModal(
     title: string,
@@ -61,7 +69,16 @@ function ChatTableRow({ chat, className, ...props }: ChatTableRowProps): ReactEl
           return;
         }
 
-        updateChats();
+        await queryClient.invalidateQueries({
+          queryKey: telegramBotsGetChatListQueryKey({ path: { telegramBotId: botID } }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetChatQueryKey({
+            path: { telegramBotId: botID, id: chat.id },
+          }),
+          refetchType: 'none',
+        });
+
         createMessageToast({ message: successMessage, level: 'success' });
         hideConfirmModal();
       },

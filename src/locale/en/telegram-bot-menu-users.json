@@ -4,11 +4,6 @@
       "count_one": "{{count}} chat",
       "count_other": "{{count}} chats"
     },
-    "messages": {
-      "getChats": {
-        "error": "Failed to retrieve the list of chats."
-      }
-    },
     "table": {
       "body": {
         "allowModal": {
@@ -93,11 +88,6 @@
     "footer": {
       "count_one": "{{count}} user",
       "count_other": "{{count}} users"
-    },
-    "messages": {
-      "getUsers": {
-        "error": "Failed to retrieve the list of users."
-      }
     },
     "table": {
       "body": {

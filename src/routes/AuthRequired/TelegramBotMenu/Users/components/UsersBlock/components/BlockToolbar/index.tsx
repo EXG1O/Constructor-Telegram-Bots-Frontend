@@ -5,6 +5,8 @@ import Pagination from 'components/ui/Pagination';
 
 import ModeTabs from './components/ModeTabs';
 
+import useUsersQuery from '../../hooks/useUsersQuery';
+
 import cn from 'utils/cn';
 
 import { useUsersBlockStore } from '../../store';
@@ -15,21 +17,23 @@ export interface BlockToolbarProps extends Omit<
 > {}
 
 function BlockToolbar({ className, ...props }: BlockToolbarProps): ReactElement {
-  const count = useUsersBlockStore((state) => state.count);
-  const limit = useUsersBlockStore((state) => state.limit);
-  const offset = useUsersBlockStore((state) => state.offset);
-  const updateUsers = useUsersBlockStore((state) => state.updateUsers);
+  const setOffset = useUsersBlockStore((state) => state.setOffset);
+  const setSearch = useUsersBlockStore((state) => state.setSearch);
+
+  const { data: pagination, isSuccess } = useUsersQuery({
+    select: ({ count, limit, offset }) => ({ count, limit, offset }),
+  });
 
   function handleSearch(value: string): void {
-    updateUsers({ search: value });
+    setSearch(value);
   }
 
   function handleCancel(): void {
-    updateUsers({ search: null });
+    setSearch(null);
   }
 
   function handlePageChange(nextOffset: number): void {
-    updateUsers({ offset: nextOffset });
+    setOffset(nextOffset);
   }
 
   return (
@@ -41,13 +45,13 @@ function BlockToolbar({ className, ...props }: BlockToolbarProps): ReactElement 
         onSearch={handleSearch}
         onCancel={handleCancel}
       />
-      {count > limit && (
+      {isSuccess && pagination.count > pagination.limit && (
         <div className='inline-flex justify-center max-sm:w-full'>
           <Pagination
             size='sm'
-            itemCount={count}
-            itemLimit={limit}
-            itemOffset={offset}
+            itemCount={pagination.count}
+            itemLimit={pagination.limit}
+            itemOffset={pagination.offset}
             onPageChange={handlePageChange}
           />
         </div>

@@ -1,9 +1,9 @@
 import { useContext } from 'react';
 
-import ListContext, { type ListContextProps } from '../contexts/ListContext';
+import ListContext from '../contexts/ListContext';
 
-function useList(): ListContextProps {
-  const context = useContext<ListContextProps | undefined>(ListContext);
+function useList() {
+  const context = useContext(ListContext);
 
   if (context === undefined) {
     throw new Error('useList must be used with a ListContext.');

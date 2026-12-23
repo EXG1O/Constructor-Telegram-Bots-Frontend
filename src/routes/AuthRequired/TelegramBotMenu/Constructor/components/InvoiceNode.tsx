@@ -1,13 +1,14 @@
 import React, { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { queryOptions } from '@tanstack/react-query';
 import {
   type Node as RFNode,
   type NodeProps as RFNodeProps,
   useReactFlow,
 } from '@xyflow/react';
+import { queryClient } from 'tanstack-query';
 
 import type { RouteID } from 'routes';
-import { useTelegramBotStore } from 'routes/AuthRequired/TelegramBotMenu/Root/store';
 
 import { useConfirmModalStore } from 'components/shared/ConfirmModal/store';
 import { createMessageToast } from 'components/ui/ToastContainer';
@@ -16,24 +17,30 @@ import { useInvoiceOffcanvasStore } from './InvoiceOffcanvas/store';
 import Node from './Node';
 import type { NodeHandleProps } from './Node/components/NodeHandle';
 
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
+
 import useNodeDuplicate from './Node/hooks/useNodeDuplicate';
 
 import {
   ConnectionHandlePosition,
   type DiagramInvoice,
-  type Invoice,
   TelegramBotsService,
 } from 'api';
+import {
+  telegramBotsGetDiagramInvoiceListQueryKey,
+  telegramBotsGetDiagramInvoiceQueryKey,
+  telegramBotsGetInvoiceListQueryKey,
+  telegramBotsGetInvoiceOptions,
+  telegramBotsGetInvoiceQueryKey,
+} from 'api/client/@tanstack/react-query.gen';
 import fetchFile from 'api/utils/fetchFile';
 import formDataBodySerializer from 'api/utils/formDataBodySerializer';
 
 import type { NodeType } from '../enums';
+import { extendedTelegramBotsGetDiagramInvoiceOptions } from '../queries';
 
 export interface InvoiceNodeProps extends RFNodeProps<
-  RFNode<
-    Omit<DiagramInvoice, 'x' | 'y' | 'source_connections'>,
-    typeof NodeType.Invoice
-  >
+  RFNode<DiagramInvoice, typeof NodeType.Invoice>
 > {}
 
 function InvoiceNode({
@@ -50,17 +57,17 @@ function InvoiceNode({
 
   const reactFlow = useReactFlow();
 
-  const telegramBotID = useTelegramBotStore((state) => state.telegramBot!.id);
+  const botID = useRequireTelegramBotID();
 
   const showEditInvoiceOffcanvas = useInvoiceOffcanvasStore(
     (state) => state.showOffcanvas,
   );
 
-  const showConfirmModal = useConfirmModalStore((state) => state.setShow);
-  const hideConfirmModal = useConfirmModalStore((state) => state.setHide);
+  const showConfirmModal = useConfirmModalStore((state) => state.showModal);
+  const hideConfirmModal = useConfirmModalStore((state) => state.hideModal);
   const setLoadingConfirmModal = useConfirmModalStore((state) => state.setLoading);
 
-  const handleDuplicate = useNodeDuplicate<Invoice>(
+  const handleDuplicate = useNodeDuplicate(
     () => ({
       title: t('duplicateModal.title'),
       text: t('duplicateModal.text'),
@@ -72,14 +79,20 @@ function InvoiceNode({
       type,
       x: positionAbsoluteX,
       y: positionAbsoluteY,
-      retrieveAPICall: () =>
-        TelegramBotsService.getInvoice({
-          path: { telegramBotId: telegramBotID, id: invoice.id },
+      blockQueryOptions: queryOptions({
+        ...telegramBotsGetInvoiceOptions({
+          path: { telegramBotId: botID, id: invoice.id },
         }),
-      createAPICall: async ({ image, ...data }) =>
-        TelegramBotsService.createInvoice({
+        staleTime: 1000 * 60 * 5,
+      }),
+      diagramBlockQueryOptions: (id) =>
+        extendedTelegramBotsGetDiagramInvoiceOptions({
+          path: { telegramBotId: botID, id },
+        }),
+      createBlock: async ({ image, ...data }) => {
+        const result = await TelegramBotsService.createInvoice({
           ...formDataBodySerializer,
-          path: { telegramBotId: telegramBotID },
+          path: { telegramBotId: botID },
           body: {
             ...data,
             image: image
@@ -92,13 +105,25 @@ function InvoiceNode({
                 }
               : null,
           },
-        }),
-      diagramAPICall: (id) =>
-        TelegramBotsService.getDiagramInvoice({
-          path: { telegramBotId: telegramBotID, id },
-        }),
+          throwOnError: true,
+        });
+
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetInvoiceListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramInvoiceListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+          refetchType: 'none',
+        });
+
+        return result.data;
+      },
     }),
-    [invoice.id, id, positionAbsoluteX, positionAbsoluteY, i18n.language],
+    [i18n.language, id, botID, invoice.id, positionAbsoluteX, positionAbsoluteY],
   );
 
   const nodeHandlerProps: Pick<
@@ -118,7 +143,7 @@ function InvoiceNode({
         setLoadingConfirmModal(true);
 
         const { error } = await TelegramBotsService.deleteInvoice({
-          path: { telegramBotId: telegramBotID, id: invoice.id },
+          path: { telegramBotId: botID, id: invoice.id },
         });
 
         if (error) {
@@ -130,7 +155,31 @@ function InvoiceNode({
           return;
         }
 
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetInvoiceListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetInvoiceQueryKey({
+            path: { telegramBotId: botID, id: invoice.id },
+          }),
+          refetchType: 'none',
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramInvoiceListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+          refetchType: 'none',
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramInvoiceQueryKey({
+            path: { telegramBotId: botID, id: invoice.id },
+          }),
+        });
+
         reactFlow.setNodes((prevNodes) => prevNodes.filter((node) => node.id !== id));
+
         hideConfirmModal();
         createMessageToast({
           message: t('messages.delete.success'),

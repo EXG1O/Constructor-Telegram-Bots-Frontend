@@ -1,6 +1,8 @@
 import React, { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { useField } from 'formik';
+import { extendedTelegramBotsGetTelegramBotOptions } from 'tanstack-query/queries';
 
 import type { RouteID } from 'routes';
 
@@ -9,6 +11,8 @@ import { createMessageToast } from 'components/ui/ToastContainer';
 
 import MediaPopover from '../../../../MediaPopover';
 import type { ResultData } from '../../../../MediaPopover/types';
+
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
 
 import { useMessageOffcanvasStore } from '../../../store';
 import type { Image, Images } from '../types';
@@ -24,9 +28,8 @@ function AddImagesButton(props: AddImagesButtonProps): ReactElement {
     { keyPrefix: 'messageOffcanvas.imagesBlock.addImagesButton' },
   );
 
-  const getRemainingStorageSize = useMessageOffcanvasStore(
-    (state) => state.getRemainingStorageSize,
-  );
+  const botID = useRequireTelegramBotID();
+
   const setImagesLoading = useMessageOffcanvasStore((state) => state.setImagesLoading);
   const setUsedStorageSize = useMessageOffcanvasStore(
     (state) => state.setUsedStorageSize,
@@ -35,13 +38,19 @@ function AddImagesButton(props: AddImagesButtonProps): ReactElement {
   const [{ value: images }, _meta, { setValue: setImages }] =
     useField<Images>('images');
 
+  const { data: botStorageSize } = useSuspenseQuery({
+    ...extendedTelegramBotsGetTelegramBotOptions({ path: { id: botID } }),
+    select: (data) => data.storage_size,
+  });
+
   function handleAdd({ files, url }: ResultData): void {
     setImagesLoading(true);
 
     if (files && files.length) {
       const newImages: File[] = files;
 
-      let availableStorageSize: number = getRemainingStorageSize();
+      let availableStorageSize: number =
+        botStorageSize - useMessageOffcanvasStore.getState().usedStorageSize;
       let newImagesTotalSize: number = 0;
 
       setImages([

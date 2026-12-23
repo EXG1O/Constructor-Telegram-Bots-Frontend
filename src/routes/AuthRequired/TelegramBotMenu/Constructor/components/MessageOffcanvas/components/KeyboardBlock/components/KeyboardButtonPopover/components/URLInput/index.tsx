@@ -19,7 +19,7 @@ export interface URLInputProps extends Omit<
   'size' | 'value' | 'error' | 'placeholder' | 'children' | 'onChange'
 > {}
 
-export const defaultURL: URL = '';
+export const DEFAULT_URL: URL = '';
 
 function URLInput(props: URLInputProps): ReactElement {
   const { t } = useTranslation<`${RouteID.TelegramBotMenuConstructor}`, any>(

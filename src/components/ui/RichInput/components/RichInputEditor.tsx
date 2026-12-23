@@ -2,11 +2,11 @@ import React, { forwardRef, type HTMLAttributes, useEffect } from 'react';
 import { Slot } from '@radix-ui/react-slot';
 import { cva } from 'class-variance-authority';
 
-import { DEFAULT_SIZE } from '..';
-
 import cn from 'utils/cn';
 
+import { DEFAULT_SIZE } from '../defaults';
 import { useRichInputStore } from '../store';
+import type { Size } from '../types';
 
 export const richInputEditorInnerContentVariants = cva(
   [
@@ -71,7 +71,7 @@ export const richInputEditorInnerContentVariants = cva(
           '*:[blockquote]:px-4.5',
           '*:[blockquote]:py-1',
         ],
-      },
+      } satisfies Record<Size, any[]>,
     },
     defaultVariants: {
       size: DEFAULT_SIZE,
@@ -95,7 +95,7 @@ export const richInputEditorContentVariants = cva(
         sm: ['px-2.5', 'py-1'],
         md: ['px-3', 'py-1.5'],
         lg: ['px-3.5', 'py-2'],
-      },
+      } satisfies Record<Size, any[]>,
     },
     defaultVariants: {
       size: DEFAULT_SIZE,

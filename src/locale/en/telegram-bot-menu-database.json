@@ -1,52 +1,43 @@
 {
+  "addRecordModal": {
+    "actionButton": "Add",
+    "messages": {
+      "error": "Failed to add the record.",
+      "success": "You have successfully added a record."
+    },
+    "title": "Adding a record"
+  },
   "footer": {
     "count_one": "{{count}} record",
     "count_other": "{{count}} records"
   },
-  "messages": {
-    "getRecords": {
-      "error": "Failed to retrieve database records."
-    }
-  },
-  "records": {
-    "list": {
-      "item": {
-        "deleteModal": {
-          "text": "Are you sure you want to delete the record?",
-          "title": "Deleting the record"
-        },
+  "list": {
+    "item": {
+      "deleteModal": {
         "messages": {
-          "deleteRecord": {
-            "error": "Failed to delete the record.",
-            "success": "You have successfully deleted the record."
-          }
-        }
+          "error": "Failed to delete the record.",
+          "success": "You have successfully deleted the record."
+        },
+        "text": "Are you sure you want to delete the record?",
+        "title": "Deleting the record"
       },
-      "placeholders": {
-        "empty": "You don't have any added records yet",
-        "empty_search": "No search results for records"
-      }
-    },
-    "messages": {
-      "partialUpdateRecord": {
-        "error": "Failed to update the record.",
-        "success": "You have successfully updated the record."
-      }
-    },
-    "recordAdditionModal": {
-      "addButton": "Add",
       "messages": {
-        "addRecord": {
-          "error": "Failed to add the record.",
-          "success": "You have successfully added a record."
+        "partialUpdateRecord": {
+          "error": "Failed to update the record.",
+          "success": "You have successfully updated the record."
         }
-      },
-      "title": "Adding a record"
+      }
     },
-    "title": "Database records",
-    "toolbar": {
-      "addRecordButton": "Add record"
+    "placeholders": {
+      "empty": "You don't have any added records yet",
+      "empty_search": "No search results for records"
     }
   },
-  "title": "Database"
+  "subtitle": "Database records",
+  "title": "Database",
+  "toolbar": {
+    "addRecordButton": {
+      "text": "Add record"
+    }
+  }
 }

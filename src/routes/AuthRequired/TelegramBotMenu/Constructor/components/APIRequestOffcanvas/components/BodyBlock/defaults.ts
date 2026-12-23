@@ -1,6 +1,6 @@
 import type { Body, BodyBlockFormValues } from './types';
 
-export const defaultBody: Body = JSON.stringify({ key: 'value' }, null, 2);
-export const defaultBodyBlockFormValues: BodyBlockFormValues = {
-  body: defaultBody,
+export const DEFAULT_BODY: Body = JSON.stringify({ key: 'value' }, null, 2);
+export const DEFAULT_BODY_BLOCK_FORM_VALUES: BodyBlockFormValues = {
+  body: DEFAULT_BODY,
 };

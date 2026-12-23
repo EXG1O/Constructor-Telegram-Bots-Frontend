@@ -1,8 +1,7 @@
-import React, { type ReactElement, useEffect } from 'react';
-import { Outlet, useLocation, useNavigation } from 'react-router-dom';
-
-import { RouteID } from 'routes';
-import { useTelegramBotStore } from 'routes/AuthRequired/TelegramBotMenu/Root/store';
+import React, { type ReactElement } from 'react';
+import { Outlet, useNavigation } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { extendedUsersGetUserOptions } from 'tanstack-query/queries';
 
 import ConfirmModal from 'components/shared/ConfirmModal';
 import Spinner from 'components/ui/Spinner';
@@ -12,44 +11,24 @@ import AcceptTermsModal from './components/AcceptTermsModal';
 import Footer from './components/Footer';
 import Header from './components/Header';
 
-import useRootRouteLoaderData from './hooks/useRootRouteLoaderData';
-
-import getLocationLanguage from 'utils/getLocationLanguage';
-import reverse from 'utils/reverse';
-
 function Root(): ReactElement {
-  const { user } = useRootRouteLoaderData();
+  const userAcceptedTermsQuery = useQuery({
+    ...extendedUsersGetUserOptions(),
+    select: (data) => data.accepted_terms,
+    notifyOnChangeProps: ['data', 'isSuccess'],
+  });
 
-  const telegramBotID = useTelegramBotStore(
-    (state) => state.telegramBot && state.telegramBot.id,
-  );
-  const setTelegramBot = useTelegramBotStore((state) => state.setTelegramBot);
-
-  const routeLocation = useLocation();
-  const routeNavigation = useNavigation();
-
-  const location = routeNavigation.location ?? routeLocation;
-
-  useEffect(() => {
-    if (
-      !telegramBotID ||
-      location.pathname.startsWith(
-        reverse(RouteID.TelegramBotMenuRoot, {
-          params: { lang: getLocationLanguage(location), telegramBotID },
-        }),
-      )
-    )
-      return;
-    setTelegramBot(null);
-  }, [location, telegramBotID]);
+  const navigation = useNavigation();
 
   return (
     <>
-      {user && !user.accepted_terms && <AcceptTermsModal />}
+      {userAcceptedTermsQuery.isSuccess && !userAcceptedTermsQuery.data && (
+        <AcceptTermsModal />
+      )}
       <ConfirmModal />
       <ToastContainer />
       <Header />
-      {routeNavigation.state === 'idle' ? (
+      {navigation.state === 'idle' ? (
         <Outlet />
       ) : (
         <main className='flex flex-auto items-center justify-center'>

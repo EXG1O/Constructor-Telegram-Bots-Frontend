@@ -1,29 +1,16 @@
+import { queryClient } from 'tanstack-query';
+
 import {
-  type TelegramBotsGetStatsResponse,
-  TelegramBotsService,
-  type UsersGetStatsResponse,
-  UsersService,
-} from 'api';
+  extendedTelegramBotsGetStatsOptions,
+  extendedUsersGetStatsOptions,
+} from './queries';
 
-export interface LoaderData {
-  stats: {
-    users: UsersGetStatsResponse;
-    telegramBots: TelegramBotsGetStatsResponse;
-  };
-}
-
-async function loader(): Promise<LoaderData> {
-  const [{ data: userStats }, { data: telegramBotStats }] = await Promise.all([
-    UsersService.getStats({ throwOnError: true }),
-    TelegramBotsService.getStats({ throwOnError: true }),
+async function loader(): Promise<null> {
+  await Promise.all([
+    queryClient.query(extendedUsersGetStatsOptions()),
+    queryClient.query(extendedTelegramBotsGetStatsOptions()),
   ]);
-
-  return {
-    stats: {
-      users: userStats,
-      telegramBots: telegramBotStats,
-    },
-  };
+  return null;
 }
 
 export default loader;

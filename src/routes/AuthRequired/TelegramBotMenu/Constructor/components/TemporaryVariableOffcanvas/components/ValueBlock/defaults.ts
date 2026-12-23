@@ -1,6 +1,6 @@
 import type { Value, ValueBlockFormValues } from './types';
 
-export const defaultValue: Value = '';
-export const defaultValueBlockFormValues: ValueBlockFormValues = {
-  value: defaultValue,
+export const DEFAULT_VALUE: Value = '';
+export const DEFAULT_VALUE_BLOCK_FORM_VALUES: ValueBlockFormValues = {
+  value: DEFAULT_VALUE,
 };

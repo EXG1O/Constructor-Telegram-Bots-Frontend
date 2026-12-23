@@ -4,6 +4,5 @@
       "error": "Failed to authorize for an unknown reason.",
       "success": "You have successfully logged in."
     }
-  },
-  "title": "Authorization"
+  }
 }

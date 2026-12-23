@@ -11,7 +11,10 @@ export interface OtherVariablesProps extends Omit<
   'children'
 > {}
 
-const variables: string[] = ['API_RESPONSE', 'WEBHOOK_PAYLOAD'];
+const variables = [
+  'API_RESPONSE',
+  'WEBHOOK_PAYLOAD',
+] as const satisfies readonly string[];
 
 function OtherVariables({ className, ...props }: OtherVariablesProps): ReactElement {
   return (

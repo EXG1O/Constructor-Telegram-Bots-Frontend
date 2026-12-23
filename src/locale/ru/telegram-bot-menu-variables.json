@@ -1,20 +1,15 @@
 {
-  "system": {
+  "systemVariablesBlock": {
     "title": "Системные переменные"
   },
   "title": "Переменные",
-  "user": {
+  "userVariablesBlock": {
     "footer": {
-      "variableCount_one": "{{count}} переменная",
-      "variableCount_two": "{{count}} переменных",
-      "variableCount_few": "{{count}} переменных",
-      "variableCount_many": "{{count}} переменных",
-      "variableCount_other": "{{count}} переменных"
-    },
-    "messages": {
-      "getVariables": {
-        "error": "Не удалось получить список переменных."
-      }
+      "count_one": "{{count}} переменная",
+      "count_two": "{{count}} переменных",
+      "count_few": "{{count}} переменных",
+      "count_many": "{{count}} переменных",
+      "count_other": "{{count}} переменных"
     },
     "table": {
       "placeholders": {

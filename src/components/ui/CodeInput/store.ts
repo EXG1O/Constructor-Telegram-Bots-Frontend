@@ -2,11 +2,10 @@ import type { Monaco } from '@monaco-editor/react';
 import type { editor } from 'monaco-editor';
 import { createStore } from 'zustand';
 
-import { DEFAULT_SIZE, type Size } from '.';
-
 import createZustandContext, { type BaseState } from 'utils/createZustandContext';
 
-import type { Editor } from '.';
+import { DEFAULT_SIZE } from './defaults';
+import type { Editor, Size } from './types';
 
 export interface StateData {
   editor: Editor | null;

@@ -25,7 +25,7 @@ const LoginButton = forwardRef<HTMLButtonElement, LoginButtonProps>((props, ref)
   async function handleClick(): Promise<void> {
     const { data, error } = await UsersService.postUserLoginInit();
 
-    if (error || !data) {
+    if (error) {
       createMessageToast({
         message: t('messages.loginInit.error'),
         level: 'error',

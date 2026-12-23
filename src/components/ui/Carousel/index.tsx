@@ -1,11 +1,11 @@
-import React, { forwardRef, type HTMLAttributes, useEffect } from 'react';
+import React, { forwardRef, type HTMLAttributes, useEffect, useMemo } from 'react';
 import useEmblaCarousel, { type UseEmblaCarouselType } from 'embla-carousel-react';
 
 import CarouselIndicators from './components/CarouselIndicators';
 import CarouselItem from './components/CarouselItem';
 import CarouselNextButton from './components/CarouselNextButton';
 import CarouselPrevButton from './components/CarouselPrevButton';
-import CarouselContext from './contexts/CarouselContext';
+import CarouselContext, { type CarouselContextProps } from './contexts/CarouselContext';
 
 import cn from 'utils/cn';
 
@@ -23,6 +23,8 @@ export interface CarouselProps extends Omit<
 const Carousel = forwardRef<HTMLDivElement, CarouselProps>(
   ({ height, className, children, onMount, onSelect, ...props }, ref) => {
     const [emblaRef, api] = useEmblaCarousel({ loop: true });
+
+    const contextValue = useMemo<CarouselContextProps>(() => ({ api }), [api]);
 
     useEffect(() => {
       if (!api || !onMount || !onSelect) return;
@@ -61,7 +63,7 @@ const Carousel = forwardRef<HTMLDivElement, CarouselProps>(
           className,
         )}
       >
-        <CarouselContext.Provider value={{ api }}>
+        <CarouselContext.Provider value={contextValue}>
           <div className='relative flex-auto'>
             <div ref={emblaRef}>
               <div className='flex gap-2' style={{ height }}>

@@ -168,7 +168,7 @@ function KeyboardButtonPopover({
               className='w-full'
               onClick={action === 'edit' ? handleSaveClick : handleAddClick}
             >
-              {t('actionButton', { context: action === 'edit' ? 'edit' : 'add' })}
+              {t('actionButton', { context: action as 'add' | 'edit' })}
             </Button>
           </Popover.Close>
           {action === 'edit' && (

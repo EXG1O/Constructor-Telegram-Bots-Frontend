@@ -1,6 +1,6 @@
 import { createContext } from 'react';
 
-import type { Size } from '..';
+import type { Size } from '../types';
 
 export interface ListContextProps {
   size: Size;

@@ -12,9 +12,7 @@ interface StrictTOptions extends TOptions {
   ns: `${RouteID.NotFound}`;
 }
 
-export type LoaderData = Response;
-
-async function loader(): Promise<LoaderData> {
+async function loader(): Promise<never> {
   await i18n.loadNamespaces(RouteID.NotFound);
   createMessageToast({
     message: i18n.t<string, StrictTOptions, string, StrictTOptions>('text', {
@@ -22,7 +20,7 @@ async function loader(): Promise<LoaderData> {
     }),
     level: 'error',
   });
-  return redirect(reverse(RouteID.Home));
+  throw redirect(reverse(RouteID.Home));
 }
 
 export default loader;

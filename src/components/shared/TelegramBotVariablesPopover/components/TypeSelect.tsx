@@ -3,32 +3,26 @@ import { useTranslation } from 'react-i18next';
 
 import Select, { type SelectProps } from 'components/ui/Select';
 
-export type Type = 'system' | 'user' | 'temporary' | 'database' | 'other';
-
-export interface TypeSelectProps extends Omit<
-  SelectProps,
-  'size' | 'children' | 'onChange'
-> {
-  type: Type;
-  onChange?: (type: Type) => void;
+export enum Type {
+  System = 'system',
+  User = 'user',
+  Temporary = 'temporary',
+  Database = 'database',
+  Other = 'other',
 }
 
-const types: Type[] = ['system', 'user', 'temporary', 'database', 'other'];
+export interface TypeSelectProps extends Omit<SelectProps, 'size' | 'children'> {}
 
-function TypeSelect({ type, onChange, ...props }: TypeSelectProps): ReactElement {
+function TypeSelect(props: TypeSelectProps): ReactElement {
   const { t } = useTranslation('components', {
-    keyPrefix: 'telegramBotVariablesPopover.types',
+    keyPrefix: 'telegramBotVariablesPopover.typeSelect',
   });
 
-  function handleTypeChange(event: React.ChangeEvent<HTMLSelectElement>): void {
-    onChange?.(event.target.value as Type);
-  }
-
   return (
-    <Select {...props} size='sm' value={type} onChange={handleTypeChange}>
-      {types.map((type) => (
+    <Select {...props} size='sm'>
+      {Object.values(Type).map((type) => (
         <option key={type} value={type}>
-          {t(type)}
+          {t(`values.${type}`)}
         </option>
       ))}
     </Select>

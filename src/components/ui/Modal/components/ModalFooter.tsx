@@ -9,11 +9,11 @@ export interface ModalFooterProps extends HTMLAttributes<HTMLDivElement> {
 
 const ModalFooter = forwardRef<HTMLDivElement, ModalFooterProps>(
   ({ asChild, ...props }, ref) => {
-    const { loading } = useModal();
+    const { loading: isLoading } = useModal();
 
     const Component = asChild ? Slot : 'div';
 
-    return !loading && <Component {...props} ref={ref} />;
+    return !isLoading && <Component {...props} ref={ref} />;
   },
 );
 ModalFooter.displayName = 'ModalFooter';

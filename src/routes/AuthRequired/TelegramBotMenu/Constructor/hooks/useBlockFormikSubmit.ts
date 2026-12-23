@@ -1,11 +1,12 @@
 import { useCallback } from 'react';
+import type { QueryExecuteOptions } from '@tanstack/react-query';
 import { type Node, useReactFlow, type XYPosition } from '@xyflow/react';
-import type { FormikHelpers } from 'formik';
+import type { FormikConfig, FormikHelpers } from 'formik';
+import { queryClient } from 'tanstack-query';
 
 import { createMessageToast } from 'components/ui/ToastContainer';
 
 import type { Block, BlockRequestWritable, DiagramBlock } from 'api';
-import type { RequestResult } from 'api/client/client';
 
 import type { NodeType } from '../enums';
 import { convertDiagramBlockToNode } from '../utils/nodes';
@@ -19,6 +20,7 @@ type FormikValues<T extends Record<string, any>> = Pick<
 
 export interface BlockFormikSubmitOptions<
   TBlock extends Block,
+  TDiagramBlock extends DiagramBlock,
   TFormikValues extends Record<string, any>,
 > {
   messages: {
@@ -32,18 +34,16 @@ export interface BlockFormikSubmitOptions<
     };
   };
   type: NodeType;
-  action: keyof BlockFormikSubmitOptions<TBlock, TFormikValues>['messages'];
+  action: 'add' | 'edit';
+  diagramBlockQueryOptions: (
+    id: number,
+  ) => QueryExecuteOptions<TDiagramBlock, any, TDiagramBlock, TDiagramBlock, any>;
   saveBlock: (
     values: FormikValues<TFormikValues>,
     helpers: FormikHelpers<TFormikValues>,
-  ) => Promise<Awaited<RequestResult<{ 200: TBlock; 201: TBlock }, any, false>> | null>;
-  getDiagramBlock: (
-    id: number,
-    values: FormikValues<TFormikValues>,
-    helpers: FormikHelpers<TFormikValues>,
-  ) => RequestResult<{ 200: DiagramBlock }, any, false>;
+  ) => Promise<TBlock>;
   normalizeFieldName?: (fieldName: string) => string;
-  onHide: (
+  onHide?: (
     id: number,
     values: FormikValues<TFormikValues>,
     helpers: FormikHelpers<TFormikValues>,
@@ -52,56 +52,53 @@ export interface BlockFormikSubmitOptions<
 
 function useBlockFormikSubmit<
   TBlock extends Block,
+  TDiagramBlock extends DiagramBlock,
   TFormikValues extends Record<string, any>,
 >(
-  factory: () => BlockFormikSubmitOptions<TBlock, TFormikValues>,
+  factory: () => BlockFormikSubmitOptions<TBlock, TDiagramBlock, TFormikValues>,
   deps: React.DependencyList,
 ) {
   const reactFlow = useReactFlow();
   const getReactFlowCentralPosition = useReactFlowCentralPosition();
 
-  return useCallback(
-    async (
-      values: TFormikValues,
-      helpers: FormikHelpers<TFormikValues>,
-    ): Promise<void> => {
+  return useCallback<FormikConfig<TFormikValues>['onSubmit']>(
+    async (values, helpers) => {
       const {
         messages,
         type,
         action,
+        diagramBlockQueryOptions,
         saveBlock,
-        getDiagramBlock,
         normalizeFieldName,
         onHide,
       } = factory();
       const { setFieldError } = helpers;
 
-      const handleError = () => {
-        createMessageToast({ message: messages[action].error, level: 'error' });
-      };
-
+      let diagramBlock: TDiagramBlock;
       const position: XYPosition | null =
         action === 'add' ? getReactFlowCentralPosition() : null;
-      const saveResult = await saveBlock(
-        position ? { ...values, ...position } : values,
-        helpers,
-      );
-      if (saveResult === null) return;
 
-      if (saveResult.error || !saveResult.data) {
-        for (const item of saveResult.error.errors) {
+      try {
+        const { id } = await saveBlock(
+          position ? { ...values, ...position } : values,
+          helpers,
+        );
+        diagramBlock = await queryClient.query(diagramBlockQueryOptions(id));
+      } catch (error: any) {
+        const errors: { attr?: string; detail: string }[] = Array.isArray(error?.errors)
+          ? error.errors
+          : [];
+
+        for (const item of errors) {
           if (!item.attr) continue;
           setFieldError(normalizeFieldName?.(item.attr) ?? item.attr, item.detail);
         }
-        return handleError();
+
+        createMessageToast({ message: messages[action].error, level: 'error' });
+        return;
       }
 
-      const { id } = saveResult.data;
-
-      const diagramResult = await getDiagramBlock(id, values, helpers);
-      if (diagramResult.error || !diagramResult.data) return handleError();
-
-      const newNode: Node = convertDiagramBlockToNode(type, diagramResult.data);
+      const newNode: Node = convertDiagramBlockToNode(type, diagramBlock);
 
       reactFlow.setNodes((prevNodes) => {
         const newNodes: Node[] = [...prevNodes];
@@ -124,7 +121,7 @@ function useBlockFormikSubmit<
         });
       }
 
-      onHide(id, values, helpers);
+      onHide?.(diagramBlock.id, values, helpers);
       createMessageToast({ message: messages[action].success, level: 'success' });
     },
     [...deps, reactFlow, getReactFlowCentralPosition],

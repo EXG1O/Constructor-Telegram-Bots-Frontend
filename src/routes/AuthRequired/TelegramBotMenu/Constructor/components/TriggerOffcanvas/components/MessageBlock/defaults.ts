@@ -1,6 +1,6 @@
 import type { Message, MessageBlockFormValues } from './types';
 
-export const defaultMessage: Message = { text: '' };
-export const defaultMessageBlockFormValues: MessageBlockFormValues = {
-  message: defaultMessage,
+export const DEFAULT_MESSAGE: Message = { text: '' };
+export const DEFAULT_MESSAGE_BLOCK_FORM_VALUES: MessageBlockFormValues = {
+  message: DEFAULT_MESSAGE,
 };

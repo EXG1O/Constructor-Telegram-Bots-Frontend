@@ -10,7 +10,6 @@ import ImageItem from './ImageItem';
 
 import cn from 'utils/cn';
 
-import type { FormValues } from '../../..';
 import { useMessageOffcanvasStore } from '../../../store';
 import type { Images } from '../types';
 
@@ -18,7 +17,7 @@ export interface ImageListInnerProps extends Omit<
   HTMLAttributes<HTMLDivElement>,
   'children'
 > {
-  form: FormikProps<FormValues>;
+  form: FormikProps<any>;
   images: Images;
 }
 
@@ -28,7 +27,7 @@ function ImageListInner({
   className,
   ...props
 }: ImageListInnerProps): ReactElement | null {
-  const loading = useMessageOffcanvasStore((state) => state.imagesLoading);
+  const isLoading = useMessageOffcanvasStore((state) => state.isImagesLoading);
 
   function handleDragEnd(result: DropResult): void {
     if (!result.destination) return;
@@ -41,7 +40,7 @@ function ImageListInner({
     );
   }
 
-  return loading || images.length ? (
+  return isLoading || images.length ? (
     <div
       {...props}
       className={cn(
@@ -53,7 +52,7 @@ function ImageListInner({
       )}
     >
       <Slot className='max-h-50 w-full'>
-        {!loading ? (
+        {!isLoading ? (
           <div className='overflow-y-auto p-1 scrollbar-thin'>
             <DragDropContext onDragEnd={handleDragEnd}>
               <Droppable droppableId='message-offcanvas-images'>

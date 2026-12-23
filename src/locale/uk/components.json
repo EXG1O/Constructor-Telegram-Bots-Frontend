@@ -24,11 +24,6 @@
     "inputPlaceholder": "Пошук"
   },
   "telegramBotContent": {
-    "messages": {
-      "getTelegramBot": {
-        "error": "Не вдалося отримати дані про Telegram бота."
-      }
-    },
     "table": {
       "addedDate": {
         "header": "Додано"
@@ -82,12 +77,14 @@
         "empty": "Ви ще не додали тимчасові змінні"
       }
     },
-    "types": {
-      "database": "База даних",
-      "other": "Інші змінні",
-      "system": "Системні змінні",
-      "temporary": "Тимчасові змінні",
-      "user": "Користувацькі змінні"
+    "typeSelect": {
+      "values": {
+        "database": "База даних",
+        "other": "Інші змінні",
+        "system": "Системні змінні",
+        "temporary": "Тимчасові змінні",
+        "user": "Користувацькі змінні"
+      }
     },
     "userVariables": {
       "placeholders": {

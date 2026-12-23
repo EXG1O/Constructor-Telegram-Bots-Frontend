@@ -1,4 +1,12 @@
 {
+  "addRecordModal": {
+    "actionButton": "Добавить",
+    "messages": {
+      "error": "Не удалось добавить запись.",
+      "success": "Вы успешно добавили запись."
+    },
+    "title": "Добавление записи"
+  },
   "footer": {
     "count_one": "{{count}} запись",
     "count_two": "{{count}} записи",
@@ -6,51 +14,34 @@
     "count_many": "{{count}} записей",
     "count_other": "{{count}} записей"
   },
-  "messages": {
-    "getRecords": {
-      "error": "Не удалось получить записи базы данных."
-    }
-  },
-  "records": {
-    "list": {
-      "item": {
-        "deleteModal": {
-          "text": "Вы точно хотите удалить запись?",
-          "title": "Удаление записи"
-        },
+  "list": {
+    "item": {
+      "deleteModal": {
         "messages": {
-          "deleteRecord": {
-            "error": "Не удалось удалить запись.",
-            "success": "Вы успешно удалили запись."
-          }
-        }
+          "error": "Не удалось удалить запись.",
+          "success": "Вы успешно удалили запись."
+        },
+        "text": "Вы точно хотите удалить запись?",
+        "title": "Удаление записи"
       },
-      "placeholders": {
-        "empty": "У вас пока нет добавленных записей",
-        "empty_search": "Поиск по записям не дал результатов"
-      }
-    },
-    "messages": {
-      "partialUpdateRecord": {
-        "error": "Не удалось обновить запись.",
-        "error_other": "Произошла непредвиденная ошибка.",
-        "success": "Вы успешно обновили запись."
-      }
-    },
-    "recordAdditionModal": {
-      "addButton": "Добавить",
       "messages": {
-        "addRecord": {
-          "error": "Не удалось добавить запись.",
-          "success": "Вы успешно добавили запись."
+        "partialUpdateRecord": {
+          "error": "Не удалось обновить запись.",
+          "error_other": "Произошла непредвиденная ошибка.",
+          "success": "Вы успешно обновили запись."
         }
-      },
-      "title": "Добавление записи"
+      }
     },
-    "title": "Записи базы данных",
-    "toolbar": {
-      "addRecordButton": "Добавить запись"
+    "placeholders": {
+      "empty": "У вас пока нет добавленных записей",
+      "empty_search": "Поиск по записям не дал результатов"
     }
   },
-  "title": "База данных"
+  "subtitle": "Записи базы данных",
+  "title": "База данных",
+  "toolbar": {
+    "addRecordButton": {
+      "text": "Добавить запись"
+    }
+  }
 }

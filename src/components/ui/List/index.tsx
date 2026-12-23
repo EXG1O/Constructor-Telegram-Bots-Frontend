@@ -4,9 +4,7 @@ import { Slot } from '@radix-ui/react-slot';
 import ListItem from './components/ListItem';
 import ListContext, { type ListContextProps } from './contexts/ListContext';
 
-export type Size = 'sm' | 'md';
-
-export const DEFAULT_SIZE: Size = 'md';
+import { DEFAULT_SIZE } from './defaults';
 
 export interface ListProps extends Partial<ListContextProps> {
   children: ReactElement;

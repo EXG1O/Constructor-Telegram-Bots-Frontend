@@ -1,80 +1,63 @@
 import { type LoaderFunctionArgs, redirect } from 'react-router-dom';
 import i18n from 'i18n';
+import { queryClient } from 'tanstack-query';
 
 import { RouteID } from 'routes';
 
 import { createMessageToast } from 'components/ui/ToastContainer';
 
-import { type DiagramBlock, type Options, TelegramBotsService } from 'api';
+import type { Options } from 'api';
 
 import reverse from 'utils/reverse';
 
-import type { NodeType } from './enums';
+import {
+  extendedTelegramBotsGetDiagramActionListOptions,
+  extendedTelegramBotsGetDiagramApiRequestListOptions,
+  extendedTelegramBotsGetDiagramBackgroundTaskListOptions,
+  extendedTelegramBotsGetDiagramConditionListOptions,
+  extendedTelegramBotsGetDiagramDatabaseOperationListOptions,
+  extendedTelegramBotsGetDiagramInvoiceListOptions,
+  extendedTelegramBotsGetDiagramMessageListOptions,
+  extendedTelegramBotsGetDiagramRandomizerListOptions,
+  extendedTelegramBotsGetDiagramTemporaryVariableListOptions,
+  extendedTelegramBotsGetDiagramTimerListOptions,
+  extendedTelegramBotsGetDiagramTriggerListOptions,
+} from './queries';
 
-export type LoaderData = Record<NodeType, DiagramBlock[]>;
+async function loader({ params }: LoaderFunctionArgs): Promise<null> {
+  const botID: number = Number(params.telegramBotID);
+  const options: Options<{ url: string; path: { telegramBotId: number } }, true> = {
+    path: { telegramBotId: botID },
+  };
 
-async function loader({ params }: LoaderFunctionArgs): Promise<LoaderData> {
-  const fallback = () => {
+  try {
+    await Promise.all([
+      queryClient.query(extendedTelegramBotsGetDiagramTriggerListOptions(options)),
+      queryClient.query(extendedTelegramBotsGetDiagramMessageListOptions(options)),
+      queryClient.query(extendedTelegramBotsGetDiagramConditionListOptions(options)),
+      queryClient.query(
+        extendedTelegramBotsGetDiagramBackgroundTaskListOptions(options),
+      ),
+      queryClient.query(extendedTelegramBotsGetDiagramApiRequestListOptions(options)),
+      queryClient.query(
+        extendedTelegramBotsGetDiagramDatabaseOperationListOptions(options),
+      ),
+      queryClient.query(extendedTelegramBotsGetDiagramInvoiceListOptions(options)),
+      queryClient.query(
+        extendedTelegramBotsGetDiagramTemporaryVariableListOptions(options),
+      ),
+      queryClient.query(extendedTelegramBotsGetDiagramRandomizerListOptions(options)),
+      queryClient.query(extendedTelegramBotsGetDiagramTimerListOptions(options)),
+      queryClient.query(extendedTelegramBotsGetDiagramActionListOptions(options)),
+    ]);
+  } catch {
     createMessageToast({
       message: i18n.t('messages.loader.error'),
       level: 'error',
     });
-    return redirect(reverse(RouteID.TelegramBots));
-  };
-
-  const telegramBotID = Number(params.telegramBotID);
-
-  if (Number.isNaN(telegramBotID)) {
-    throw fallback();
+    throw redirect(reverse(RouteID.TelegramBots));
   }
-
-  const options: Options<{ url: string; path: { telegramBotId: number } }, true> = {
-    path: { telegramBotId: telegramBotID },
-    throwOnError: true,
-  };
-
-  try {
-    const [
-      { data: diagramTriggers },
-      { data: diagramMessages },
-      { data: diagramConditions },
-      { data: diagramBackgroundTasks },
-      { data: diagramAPIRequests },
-      { data: diagramDatabaseOperations },
-      { data: diagramInvoices },
-      { data: diagramTemporaryVariables },
-      { data: diagramRandomizers },
-      { data: diagramTimers },
-      { data: diagramActions },
-    ] = await Promise.all([
-      TelegramBotsService.getDiagramTriggerList(options),
-      TelegramBotsService.getDiagramMessageList(options),
-      TelegramBotsService.getDiagramConditionList(options),
-      TelegramBotsService.getDiagramBackgroundTaskList(options),
-      TelegramBotsService.getDiagramApiRequestList(options),
-      TelegramBotsService.getDiagramDatabaseOperationList(options),
-      TelegramBotsService.getDiagramInvoiceList(options),
-      TelegramBotsService.getDiagramTemporaryVariableList(options),
-      TelegramBotsService.getDiagramRandomizerList(options),
-      TelegramBotsService.getDiagramTimerList(options),
-      TelegramBotsService.getDiagramActionList(options),
-    ]);
-    return {
-      trigger: diagramTriggers,
-      message: diagramMessages,
-      condition: diagramConditions,
-      background_task: diagramBackgroundTasks,
-      api_request: diagramAPIRequests,
-      database_operation: diagramDatabaseOperations,
-      invoice: diagramInvoices,
-      temporary_variable: diagramTemporaryVariables,
-      randomizer: diagramRandomizers,
-      timer: diagramTimers,
-      action: diagramActions,
-    };
-  } catch {
-    throw fallback();
-  }
+  return null;
 }
 
 export default loader;

@@ -19,7 +19,7 @@ export interface StyleSelectProps extends Omit<
   'size' | 'value' | 'error' | 'children' | 'onChange'
 > {}
 
-export const defaultStyle: Style = MessageKeyboardButtonStyle.Default;
+export const DEFAULT_STYLE: Style = MessageKeyboardButtonStyle.Default;
 
 function StyleSelect(props: StyleSelectProps): ReactElement {
   const { t } = useTranslation<`${RouteID.TelegramBotMenuConstructor}`, any>(

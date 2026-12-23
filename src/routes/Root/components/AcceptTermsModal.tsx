@@ -20,8 +20,8 @@ function AcceptTermsModal(): ReactElement {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [show, setShow] = useState<boolean>(false);
-  const [loading, setLoading] = useState<boolean>(false);
+  const [isShow, setShow] = useState<boolean>(false);
+  const [isLoading, setLoading] = useState<boolean>(false);
 
   useEffect(
     () =>
@@ -82,7 +82,7 @@ function AcceptTermsModal(): ReactElement {
   }
 
   return (
-    <Modal show={show} loading={loading}>
+    <Modal show={isShow} loading={isLoading}>
       <Modal.Content>
         <Modal.Header>
           <Modal.Title>{t('title')}</Modal.Title>

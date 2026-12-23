@@ -1,8 +1,8 @@
-interface Options {
+export interface FormatMBOptions {
   fractionDigits: number;
 }
 
-function formatMB(bytes: number, options?: Options): string {
+function formatMB(bytes: number, options?: FormatMBOptions): string {
   return `${(bytes / 1024 ** 2).toFixed(options?.fractionDigits ?? 2)} MB`;
 }
 

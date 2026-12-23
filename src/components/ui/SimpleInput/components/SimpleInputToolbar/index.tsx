@@ -6,8 +6,9 @@ import ToolbarButton from './components/ToolbarButton';
 
 import cn from 'utils/cn';
 
-import { DEFAULT_SIZE } from '../..';
+import { DEFAULT_SIZE } from '../../defaults';
 import { useSimpleInputStore } from '../../store';
+import type { Size } from '../../types';
 
 export const simpleInputToolbarVariants = cva(
   ['flex', 'w-full', 'border-b', 'border-b-outline'],
@@ -17,7 +18,7 @@ export const simpleInputToolbarVariants = cva(
         sm: ['gap-4', 'px-2', 'py-1'],
         md: ['gap-5.5', 'px-3', 'py-1.5'],
         lg: ['gap-7', 'px-4', 'py-2'],
-      },
+      } satisfies Record<Size, any[]>,
     },
     defaultVariants: {
       size: DEFAULT_SIZE,

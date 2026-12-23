@@ -67,15 +67,10 @@ client.interceptors.request.use((request) => {
   return request;
 });
 client.interceptors.response.use(async (response, request, options) => {
-  if (response.status !== 401 || !options.security) {
-    return response;
-  }
+  if (response.status !== 401 || !options.security) return response;
 
   const accessToken: string | null = await refreshAccessToken();
-
-  if (!accessToken) {
-    return response;
-  }
+  if (!accessToken) return response;
 
   options.headers.set('Authorization', `Token ${accessToken}`);
   return options.fetch!.call(

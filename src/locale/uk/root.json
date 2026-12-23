@@ -42,14 +42,6 @@
       "database": "База даних",
       "stats": "Статистика",
       "statsModal": {
-        "messages": {
-          "getNewUsersStats": {
-            "error": "Не вдалося отримати статистику нових користувачів."
-          },
-          "getUsersLastActivityStats": {
-            "error": "Не вдалося отримати статистику останньої активності користувачів."
-          }
-        },
         "newUsersChart": {
           "title": "Нові користувачі"
         },

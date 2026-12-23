@@ -2,17 +2,23 @@ import React, {
   type ChangeEvent,
   type HTMLAttributes,
   type ReactElement,
-  useState,
+  useContext,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { queryClient } from 'tanstack-query';
+import { extendedTelegramBotsGetTelegramBotOptions } from 'tanstack-query/queries';
 
 import Check from 'components/ui/Check';
 import Spinner from 'components/ui/Spinner';
 import { createMessageToast } from 'components/ui/ToastContainer';
 
-import { TelegramBotsService } from 'api';
+import BotIDContext from '../contexts/BotIDContext';
 
-import { useTelegramBotContentStore } from '../store';
+import {
+  telegramBotsGetTelegramBotQueryKey,
+  telegramBotsPartialUpdateTelegramBotMutation,
+} from 'api/client/@tanstack/react-query.gen';
 
 export interface PrivateSwitchProps extends Omit<
   HTMLAttributes<HTMLDivElement>,
@@ -24,46 +30,45 @@ function PrivateSwitch(props: PrivateSwitchProps): ReactElement {
     keyPrefix: 'telegramBotContent.table.private',
   });
 
-  const telegramBot = useTelegramBotContentStore((state) => state.telegramBot);
-  const setTelegramBot = useTelegramBotContentStore((state) => state.setTelegramBot);
+  const botID = useContext(BotIDContext);
 
-  const [loading, setLoading] = useState<boolean>(false);
+  const { data: botIsPrivate } = useSuspenseQuery({
+    ...extendedTelegramBotsGetTelegramBotOptions({ path: { id: botID } }),
+    select: (data) => data.is_private,
+  });
 
-  async function handleChange(event: ChangeEvent<HTMLInputElement>): Promise<void> {
-    setLoading(true);
-
-    const { data, error } = await TelegramBotsService.partialUpdateTelegramBot({
-      path: { id: telegramBot.id },
-      body: { is_private: event.target.checked },
-    });
-
-    if (error || !data) {
-      createMessageToast({
-        message: t('messages.updateTelegramBotPrivate.error', {
-          context: event.target.checked ? 'true' : 'false',
-        }),
-        level: 'error',
+  const mutation = useMutation({
+    ...telegramBotsPartialUpdateTelegramBotMutation(),
+    onSuccess: async (data) => {
+      await queryClient.invalidateQueries({
+        queryKey: telegramBotsGetTelegramBotQueryKey({ path: { id: botID } }),
       });
-    } else {
-      setTelegramBot(data);
       createMessageToast({
         message: t('messages.updateTelegramBotPrivate.success', {
           context: data.is_private ? 'true' : 'false',
         }),
         level: 'success',
       });
-    }
+    },
+    onError: (_error, variables) => {
+      createMessageToast({
+        message: t('messages.updateTelegramBotPrivate.error', {
+          context: variables.body?.is_private ? 'true' : 'false',
+        }),
+        level: 'error',
+      });
+    },
+  });
 
-    setLoading(false);
+  function handleChange(event: ChangeEvent<HTMLInputElement>): void {
+    mutation.mutate({
+      path: { id: botID },
+      body: { is_private: event.target.checked },
+    });
   }
 
-  return !loading ? (
-    <Check
-      {...props}
-      type='switch'
-      checked={telegramBot.is_private}
-      onChange={handleChange}
-    />
+  return !mutation.isPending ? (
+    <Check {...props} type='switch' checked={botIsPrivate} onChange={handleChange} />
   ) : (
     <Spinner size='2xs' />
   );

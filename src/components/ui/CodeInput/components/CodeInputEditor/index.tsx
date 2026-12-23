@@ -11,9 +11,9 @@ import settings from 'settings';
 
 import cn from 'utils/cn';
 
-import type { Editor } from '../..';
-import { DEFAULT_SIZE, type Size } from '../..';
+import { DEFAULT_SIZE } from '../../defaults';
 import { useCodeInputStore } from '../../store';
+import type { Editor, Size } from '../../types';
 
 const PrimitiveEditor = MonacoEditor;
 PrimitiveEditor.displayName = 'PrimitiveEditor';
@@ -28,7 +28,7 @@ export const codeInputEditorVariants = cva(['w-full'], {
       sm: ['px-2', 'py-1'],
       md: ['px-3', 'py-1.5'],
       lg: ['px-4', 'py-2'],
-    },
+    } satisfies Record<Size, any[]>,
   },
   defaultVariants: {
     size: DEFAULT_SIZE,
@@ -42,23 +42,24 @@ export interface CodeInputEditorProps extends Omit<
   asChild?: boolean;
 }
 
-const DEFAULT_OPTIONS: monacoCore.editor.IStandaloneEditorConstructionOptions = {
-  minimap: { enabled: false },
-  glyphMargin: false,
-  folding: false,
-  renderLineHighlight: 'none',
-  lineNumbers: 'off',
-  lineNumbersMinChars: 0,
-  lineDecorationsWidth: 0,
-  overviewRulerLanes: 0,
-  scrollBeyondLastLine: false,
-  scrollbar: { vertical: 'hidden' },
-  inlayHints: { enabled: 'off' },
-  contextmenu: false,
-};
+const DEFAULT_OPTIONS: Readonly<monacoCore.editor.IStandaloneEditorConstructionOptions> =
+  {
+    minimap: { enabled: false },
+    glyphMargin: false,
+    folding: false,
+    renderLineHighlight: 'none',
+    lineNumbers: 'off',
+    lineNumbersMinChars: 0,
+    lineDecorationsWidth: 0,
+    overviewRulerLanes: 0,
+    scrollBeyondLastLine: false,
+    scrollbar: { vertical: 'hidden' },
+    inlayHints: { enabled: 'off' },
+    contextmenu: false,
+  };
 
-const LINE_HEIGHT_MAP: Record<Size, number> = { sm: 19, md: 22, lg: 22 };
-const FONT_SIZE_MAP: Record<Size, number> = { sm: 14, md: 16, lg: 18 };
+const LINE_HEIGHT_MAP: Readonly<Record<Size, number>> = { sm: 19, md: 22, lg: 22 };
+const FONT_SIZE_MAP: Readonly<Record<Size, number>> = { sm: 14, md: 16, lg: 18 };
 
 const CodeInputEditor = forwardRef<HTMLDivElement, CodeInputEditorProps>(
   ({ asChild, className, ...props }, ref) => {

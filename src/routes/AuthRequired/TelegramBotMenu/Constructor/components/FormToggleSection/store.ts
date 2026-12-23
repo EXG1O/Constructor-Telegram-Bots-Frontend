@@ -9,7 +9,7 @@ export interface StateData {
 }
 
 export interface StateActions {
-  setOpen: (open: StateData['open']) => void;
+  setOpen: (open: boolean) => void;
 }
 
 export type State = BaseState<StoreProps> & StateData & StateActions;
@@ -20,7 +20,6 @@ export const [FormToggleSectionStoreProvider, useFormToggleSectionStore] =
   createZustandContext((props: StoreProps) =>
     createStore<State>((set) => ({
       ...props,
-
       open: false,
 
       syncFromProps: (props) => set(props),

@@ -1,12 +1,12 @@
-import { defaultNextPartOperator } from '../NextPartOperatorSelect/defaults';
-import { defaultOperator } from '../OperatorSelect/defaults';
+import { DEFAULT_NEXT_PART_OPERATOR } from '../NextPartOperatorSelect/defaults';
+import { DEFAULT_OPERATOR } from '../OperatorSelect/defaults';
 
 import type { Part } from './types';
 
-export const defaultPart: Part = {
+export const DEFAULT_PART: Part = {
   type: '+',
   first_value: '',
-  operator: defaultOperator,
+  operator: DEFAULT_OPERATOR,
   second_value: '',
-  next_part_operator: defaultNextPartOperator,
+  next_part_operator: DEFAULT_NEXT_PART_OPERATOR,
 };

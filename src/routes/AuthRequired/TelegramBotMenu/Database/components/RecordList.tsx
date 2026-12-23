@@ -8,9 +8,11 @@ import Spinner from 'components/ui/Spinner';
 
 import RecordItem from './RecordItem';
 
-import useDatabaseRecordsStore from '../hooks/useDatabaseRecordsStore';
+import useRecordsQuery from '../hooks/useRecordsQuery';
 
 import cn from 'utils/cn';
+
+import { useRecordsStore } from '../store';
 
 export interface RecordListProps extends Omit<
   HTMLAttributes<HTMLUListElement>,
@@ -20,12 +22,18 @@ export interface RecordListProps extends Omit<
 function RecordList({ className, ...props }: RecordListProps): ReactElement {
   const { t } = useTranslation<`${RouteID.TelegramBotMenuDatabase}`, any>(
     'telegram-bot-menu-database',
-    { keyPrefix: 'records.list' },
+    { keyPrefix: 'list' },
   );
 
-  const loading = useDatabaseRecordsStore((state) => state.loading);
-  const search = useDatabaseRecordsStore((state) => state.search);
-  const records = useDatabaseRecordsStore((state) => state.records);
+  const search = useRecordsStore((state) => state.search);
+
+  const {
+    data: records,
+    isSuccess,
+    isPlaceholderData,
+  } = useRecordsQuery({
+    select: (data) => data.results,
+  });
 
   return (
     <List striped>
@@ -33,7 +41,7 @@ function RecordList({ className, ...props }: RecordListProps): ReactElement {
         {...props}
         className={cn('w-full', 'rounded-sm', 'overflow-hidden', className)}
       >
-        {!loading ? (
+        {isSuccess && !isPlaceholderData ? (
           records.length ? (
             records.map((record) => <RecordItem key={record.id} record={record} />)
           ) : (

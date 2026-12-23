@@ -20,17 +20,33 @@ export function buildNodeID(nodeID: NodeID): string {
 
 export function convertDiagramBlockToNode(
   type: NodeType,
-  {
-    x = 0,
-    y = 0,
-    source_connections: _source_connections,
-    ...diagramBlock
-  }: DiagramBlock,
+  diagramBlock: DiagramBlock,
 ): Node {
+  const { x, y } = diagramBlock;
   return {
     id: buildNodeID({ type, id: diagramBlock.id }),
     type,
-    position: { x, y },
+    position: { x: x ?? 0, y: y ?? 0 },
     data: diagramBlock,
   };
+}
+
+export function convertDiagramBlocksToNodes(
+  diagramBlocks: Record<NodeType, DiagramBlock[]>,
+): Node[] {
+  return Object.entries(diagramBlocks).flatMap(([type, blocks]) =>
+    blocks.map((block) => convertDiagramBlockToNode(type as NodeType, block)),
+  );
+}
+
+export function mergeNodes(sourceNodes: Node[], targetNodes: Node[]): Node[] {
+  const targetNodesByID = new Map<string, Node>(
+    targetNodes.map((node) => [node.id, node]),
+  );
+
+  return sourceNodes.map((sourceNode) => {
+    const targetNode: Node | undefined = targetNodesByID.get(sourceNode.id);
+    if (!targetNode) return sourceNode;
+    return { ...targetNode, data: sourceNode.data };
+  });
 }

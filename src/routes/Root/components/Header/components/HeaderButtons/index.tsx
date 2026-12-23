@@ -1,8 +1,12 @@
 import React, { type HTMLAttributes, type ReactElement } from 'react';
+import { useLocation, useNavigation } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import {
+  extendedTelegramBotsGetTelegramBotOptions,
+  extendedUsersGetUserOptions,
+} from 'tanstack-query/queries';
 
-import { useTelegramBotStore } from 'routes/AuthRequired/TelegramBotMenu/Root/store';
-import useLoginLoaderData from 'routes/Login/hooks/useLoginRouteLoaderData';
-import useRootRouteLoaderData from 'routes/Root/hooks/useRootRouteLoaderData';
+import { RouteID } from 'routes';
 
 import LoginButton from 'components/shared/LoginButton';
 import Button from 'components/ui/Button';
@@ -12,7 +16,10 @@ import LanguagesDropdown from './components/LanguagesDropdown';
 import TelegramBotDropdown from './components/TelegramBotDropdown';
 import UserDropdown from './components/UserDropdown';
 
+import useTelegramBotID from 'hooks/useTelegramBotID';
+
 import cn from 'utils/cn';
+import reverse from 'utils/reverse';
 
 export interface HeaderButtonsProps extends Omit<
   HTMLAttributes<HTMLDivElement>,
@@ -20,10 +27,23 @@ export interface HeaderButtonsProps extends Omit<
 > {}
 
 function HeaderButtons({ className, ...props }: HeaderButtonsProps): ReactElement {
-  const login = useLoginLoaderData() as
-    ReturnType<typeof useLoginLoaderData> | undefined;
-  const { user } = useRootRouteLoaderData();
-  const telegramBot = useTelegramBotStore((state) => state.telegramBot);
+  const telegramBotID = useTelegramBotID();
+
+  const userQuery = useQuery({
+    ...extendedUsersGetUserOptions(),
+    notifyOnChangeProps: ['isSuccess'],
+  });
+  const telegramBotQuery = useQuery({
+    ...extendedTelegramBotsGetTelegramBotOptions({ path: { id: telegramBotID ?? 0 } }),
+    notifyOnChangeProps: ['isSuccess'],
+    enabled: Boolean(telegramBotID),
+  });
+
+  const routeLocation = useLocation();
+  const routeNavigation = useNavigation();
+  const location = routeNavigation.location ?? routeLocation;
+
+  const isUserLoggingIn: boolean = location.pathname.startsWith(reverse(RouteID.Login));
 
   return (
     <div
@@ -40,12 +60,12 @@ function HeaderButtons({ className, ...props }: HeaderButtonsProps): ReactElemen
       )}
     >
       <LanguagesDropdown />
-      {user ? (
+      {userQuery.isSuccess ? (
         <>
-          <UserDropdown user={user} />
-          {telegramBot && <TelegramBotDropdown telegramBot={telegramBot} />}
+          <UserDropdown />
+          {telegramBotQuery.isSuccess && <TelegramBotDropdown />}
         </>
-      ) : login === undefined ? (
+      ) : !isUserLoggingIn ? (
         <LoginButton />
       ) : (
         <Button variant='dark' disabled>

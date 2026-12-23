@@ -1,18 +1,19 @@
 import React, { forwardRef, type LiHTMLAttributes } from 'react';
 import { cva } from 'class-variance-authority';
 
-import { DEFAULT_SIZE } from '..';
-
 import useList from '../hooks/useList';
 
 import cn from 'utils/cn';
+
+import { DEFAULT_SIZE } from '../defaults';
+import type { Size } from '../types';
 
 export const listItemVariants = cva(['w-full'], {
   variants: {
     size: {
       sm: ['p-1'],
       md: ['p-2'],
-    },
+    } satisfies Record<Size, any[]>,
     striped: {
       true: ['not-even:bg-foreground/5'],
     },

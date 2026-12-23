@@ -1,11 +1,9 @@
 import { useContext } from 'react';
 
-import OffcanvasContext, {
-  type OffcanvasContextProps,
-} from '../contexts/OffcanvasContext';
+import OffcanvasContext from '../contexts/OffcanvasContext';
 
-function useOffcanvas(): OffcanvasContextProps {
-  const context = useContext<OffcanvasContextProps | undefined>(OffcanvasContext);
+function useOffcanvas() {
+  const context = useContext(OffcanvasContext);
 
   if (context === undefined) {
     throw new Error('useOffcanvas must be used with a OffcanvasContext.');

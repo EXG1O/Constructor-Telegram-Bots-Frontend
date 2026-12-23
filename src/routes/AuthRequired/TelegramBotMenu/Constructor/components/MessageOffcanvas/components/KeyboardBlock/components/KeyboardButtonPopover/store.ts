@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 
-import { defaultStyle, type Style } from './components/StyleSelect';
-import { defaultText, type Text } from './components/TextInput';
-import { defaultURL, type URL } from './components/URLInput';
+import { DEFAULT_STYLE, type Style } from './components/StyleSelect';
+import { DEFAULT_TEXT, type Text } from './components/TextInput';
+import { DEFAULT_URL, type URL } from './components/URLInput';
 
 import type { KeyboardButton } from '../DraggableKeyboard/components/DraggableKeyboardButton';
 
@@ -28,9 +28,9 @@ export type State = StateData & StateActions;
 
 function getData(button?: KeyboardButton): StateData {
   return {
-    text: button?.text ?? defaultText,
-    url: button?.url ?? defaultURL,
-    style: button?.style ?? defaultStyle,
+    text: button?.text ?? DEFAULT_TEXT,
+    url: button?.url ?? DEFAULT_URL,
+    style: button?.style ?? DEFAULT_STYLE,
 
     showURLInput: Boolean(button?.url),
     errors: {},

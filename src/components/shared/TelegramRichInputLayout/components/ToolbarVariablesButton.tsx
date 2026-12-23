@@ -20,8 +20,8 @@ const ToolbarVariablesButton = forwardRef<
 
   function handleSelect(variable: string): void {
     if (!quill) return;
-    const range: Range | null = quill.getSelection();
 
+    const range: Range | null = quill.getSelection();
     const text: string = `{{ ${variable} }}`;
 
     if (range) {

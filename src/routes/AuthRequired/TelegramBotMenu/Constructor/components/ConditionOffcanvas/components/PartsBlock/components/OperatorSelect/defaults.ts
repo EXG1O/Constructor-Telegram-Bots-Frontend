@@ -1,3 +1,3 @@
 import type { Operator } from './types';
 
-export const defaultOperator: Operator = '==';
+export const DEFAULT_OPERATOR: Operator = '==';

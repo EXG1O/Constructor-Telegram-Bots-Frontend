@@ -1,9 +1,9 @@
 import { useContext } from 'react';
 
-import ModalContext, { type ModalContextProps } from '../contexts/ModalContext';
+import ModalContext from '../contexts/ModalContext';
 
-function useModal(): ModalContextProps {
-  const context = useContext<ModalContextProps | undefined>(ModalContext);
+function useModal() {
+  const context = useContext(ModalContext);
 
   if (context === undefined) {
     throw new Error('useModal must be used with a ModalContext.');

@@ -2,11 +2,11 @@ import React, { forwardRef, type HTMLAttributes } from 'react';
 import { Slot } from '@radix-ui/react-slot';
 import { cva } from 'class-variance-authority';
 
-import { DEFAULT_SIZE } from '..';
-
 import cn from 'utils/cn';
 
+import { DEFAULT_SIZE } from '../defaults';
 import { useRichInputStore } from '../store';
+import type { Size } from '../types';
 
 const richInputContainerVariants = cva(
   [
@@ -24,7 +24,7 @@ const richInputContainerVariants = cva(
         sm: ['rounded-sm'],
         md: ['rounded-md'],
         lg: ['rounded-lg'],
-      },
+      } satisfies Record<Size, any[]>,
       invalid: {
         false: [
           'border-outline',

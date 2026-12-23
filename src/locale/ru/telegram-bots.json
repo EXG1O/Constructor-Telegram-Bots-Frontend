@@ -1,23 +1,31 @@
 {
+  "addBotModal": {
+    "actionButton": "Добавить",
+    "messages": {
+      "error": "Не удалось добавить Telegram бота.",
+      "success": "Вы успешно добавили Telegram бота."
+    },
+    "privateSwitch": {
+      "label": "Сделать приватным"
+    },
+    "title": "Добавление Telegram бота",
+    "tokenInput": {
+      "placeholder": "Введите API-токен"
+    }
+  },
+  "bots": {
+    "item": {
+      "menuButton": "Меню Telegram бота"
+    },
+    "placeholders": {
+      "empty": "У вас пока нет добавленных Telegram ботов"
+    }
+  },
   "header": {
-    "addTelegramBotButton": "Добавить Telegram бота",
+    "addBotButton": {
+      "text": "Добавить Telegram бота"
+    },
     "title": "Добавленные Telegram боты"
   },
-  "placeholders": {
-    "empty": "У вас пока нет добавленных Telegram ботов"
-  },
-  "telegramBotAdditionModal": {
-    "addButton": "Добавить",
-    "apiTokenInputPlaceholder": "Введите API-токен",
-    "messages": {
-      "createTelegramBot": {
-        "error": "Не удалось добавить Telegram бота.",
-        "success": "Вы успешно добавили Telegram бота."
-      }
-    },
-    "privateSwitchLabel": "Сделать приватным",
-    "title": "Добавление Telegram бота"
-  },
-  "telegramBotMenuLink": "Меню Telegram бота",
   "title": "Telegram боты"
 }

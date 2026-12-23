@@ -1,7 +1,9 @@
 import React, { type ReactElement, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Slot } from '@radix-ui/react-slot';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { useField } from 'formik';
+import { extendedTelegramBotsGetTelegramBotOptions } from 'tanstack-query/queries';
 
 import type { RouteID } from 'routes';
 
@@ -12,6 +14,8 @@ import { createMessageToast } from 'components/ui/ToastContainer';
 
 import MediaPopover from '../../../MediaPopover';
 import type { ResultData } from '../../../MediaPopover/types';
+
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
 
 import cn from 'utils/cn';
 
@@ -26,15 +30,19 @@ function ImageBlock({ className, ...props }: ImageBlockProps): ReactElement {
     { keyPrefix: 'invoiceOffcanvas.imageBlock' },
   );
 
-  const getRemainingStorageSize = useInvoiceOffcanvasStore(
-    (state) => state.getRemainingStorageSize,
-  );
+  const botID = useRequireTelegramBotID();
+
   const setUsedStorageSize = useInvoiceOffcanvasStore(
     (state) => state.setUsedStorageSize,
   );
 
   const [{ value: image }, _meta, { setValue: setImage }] =
     useField<ImageBlockFormValues['image']>('image');
+
+  const { data: botStorageSize } = useSuspenseQuery({
+    ...extendedTelegramBotsGetTelegramBotOptions({ path: { id: botID } }),
+    select: (data) => data.storage_size,
+  });
 
   const [loading, setLoading] = useState<boolean>(false);
 
@@ -63,7 +71,12 @@ function ImageBlock({ className, ...props }: ImageBlockProps): ReactElement {
         return;
       }
 
-      if (getRemainingStorageSize() - newImage.size < 0) {
+      if (
+        botStorageSize -
+          useInvoiceOffcanvasStore.getState().usedStorageSize -
+          newImage.size <
+        0
+      ) {
         createMessageToast({
           message: t('messages.addImage.error', {
             context: 'notEnoughStorage',

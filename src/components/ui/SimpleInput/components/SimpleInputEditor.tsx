@@ -2,11 +2,11 @@ import React, { forwardRef, type InputHTMLAttributes } from 'react';
 import { Slot } from '@radix-ui/react-slot';
 import { cva } from 'class-variance-authority';
 
-import { DEFAULT_SIZE } from '..';
-
 import cn from 'utils/cn';
 
+import { DEFAULT_SIZE } from '../defaults';
 import { useSimpleInputStore } from '../store';
+import type { Size } from '../types';
 
 export const simpleInputEditorVariants = cva(
   [
@@ -22,7 +22,7 @@ export const simpleInputEditorVariants = cva(
         sm: ['text-sm', 'px-2', 'py-1'],
         md: ['text-base', 'px-3', 'py-1.5'],
         lg: ['text-lg', 'px-4', 'py-2'],
-      },
+      } satisfies Record<Size, any[]>,
     },
     defaultVariants: {
       size: DEFAULT_SIZE,

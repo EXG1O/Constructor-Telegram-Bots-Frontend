@@ -30,8 +30,8 @@ function Modal({
     [loading, onShow, onShowed, onHide, onHidden],
   );
 
-  function handleOpenChange(open: boolean): void {
-    (open ? onShow : onHide)?.();
+  function handleOpenChange(isOpen: boolean): void {
+    (isOpen ? onShow : onHide)?.();
   }
 
   return (

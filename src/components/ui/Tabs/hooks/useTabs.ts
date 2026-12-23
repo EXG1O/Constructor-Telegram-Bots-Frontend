@@ -1,8 +1,8 @@
 import { useContext } from 'react';
 
-import TabsContext, { type TabsContextProps } from '../contexts/TabsContext';
+import TabsContext from '../contexts/TabsContext';
 
-function useTabs(): TabsContextProps {
+function useTabs() {
   const context = useContext(TabsContext);
 
   if (context === undefined) {

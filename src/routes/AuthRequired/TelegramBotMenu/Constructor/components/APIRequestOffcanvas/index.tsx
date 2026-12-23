@@ -1,35 +1,59 @@
-import React, { memo, type ReactElement } from 'react';
+import React, { lazy, memo, type ReactElement, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Formik } from 'formik';
+import { queryClient } from 'tanstack-query';
 
 import type { RouteID } from 'routes';
-import { useTelegramBotStore } from 'routes/AuthRequired/TelegramBotMenu/Root/store';
 
-import { defaultBodyBlockFormValues } from './components/BodyBlock/defaults';
+import QueryFormik from 'components/shared/QueryFormik';
+import Offcanvas, { type OffcanvasProps } from 'components/ui/Offcanvas';
+import { createMessageToast } from 'components/ui/ToastContainer';
+
+import {
+  DEFAULT_BODY,
+  DEFAULT_BODY_BLOCK_FORM_VALUES,
+} from './components/BodyBlock/defaults';
 import type { BodyBlockFormValues } from './components/BodyBlock/types';
-import { defaultHeadersBlockFormValues } from './components/HeadersBlock/defaults';
+import {
+  DEFAULT_HEADERS,
+  DEFAULT_HEADERS_BLOCK_FORM_VALUES,
+} from './components/HeadersBlock/defaults';
 import type { HeadersBlockFormValues } from './components/HeadersBlock/types';
-import { defaultMethodBlockFormValues } from './components/MethodBlock/defaults';
+import {
+  DEFAULT_METHOD,
+  DEFAULT_METHOD_BLOCK_FORM_VALUES,
+} from './components/MethodBlock/defaults';
 import type { MethodBlockFormValues } from './components/MethodBlock/types';
-import OffcanvasInner, { type OffcanvasInnerProps } from './components/OffcanvasInner';
-import { defaultURLBlockFormValues } from './components/URLBlock/defaults';
+import { DEFAULT_URL_BLOCK_FORM_VALUES } from './components/URLBlock/defaults';
 import type { URLBlockFormValues } from './components/URLBlock/types';
 
-import { defaultNameBlockFormValues } from '../NameBlock/defaults';
+import { DEFAULT_NAME_BLOCK_FORM_VALUES } from '../NameBlock/defaults';
 import type { NameBlockFormValues } from '../NameBlock/types';
+
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
 
 import useBlockFormikSubmit from '../../hooks/useBlockFormikSubmit';
 
-import type { ApiRequest, ApiRequestRequestWritable } from 'api';
+import type { ApiRequest, ApiRequestRequestWritable, DiagramApiRequest } from 'api';
 import { TelegramBotsService } from 'api';
+import {
+  telegramBotsGetApiRequestListQueryKey,
+  telegramBotsGetApiRequestOptions,
+  telegramBotsGetApiRequestQueryKey,
+  telegramBotsGetDiagramApiRequestListQueryKey,
+  telegramBotsGetDiagramApiRequestQueryKey,
+} from 'api/client/@tanstack/react-query.gen';
 
+import composeHandlers from 'utils/composeHandlers';
 import safeParseJSON from 'utils/safeParseJSON';
 
 import { NodeType } from '../../enums';
+import { extendedTelegramBotsGetDiagramApiRequestOptions } from '../../queries';
 import { useAPIRequestOffcanvasStore } from './store';
-import { convertHeadersToRecord, getBodyBlockOpen } from './utils';
+import { isBodyMethod } from './utils';
 
-export interface FormValues
+const OffcanvasContent = lazy(() => import('./components/OffcanvasContent'));
+
+interface FormValues
   extends
     NameBlockFormValues,
     URLBlockFormValues,
@@ -37,29 +61,59 @@ export interface FormValues
     HeadersBlockFormValues,
     BodyBlockFormValues {}
 
-export const defaultFormValues: FormValues = {
-  ...defaultNameBlockFormValues,
-  ...defaultURLBlockFormValues,
-  ...defaultMethodBlockFormValues,
-  ...defaultHeadersBlockFormValues,
-  ...defaultBodyBlockFormValues,
+export interface APIRequestOffcanvasProps extends Omit<
+  OffcanvasProps,
+  'show' | 'loading' | 'children'
+> {}
+
+const DEFAULT_FORM_VALUES: FormValues = {
+  ...DEFAULT_NAME_BLOCK_FORM_VALUES,
+  ...DEFAULT_URL_BLOCK_FORM_VALUES,
+  ...DEFAULT_METHOD_BLOCK_FORM_VALUES,
+  ...DEFAULT_HEADERS_BLOCK_FORM_VALUES,
+  ...DEFAULT_BODY_BLOCK_FORM_VALUES,
 };
 
-export interface APIRequestOffcanvasProps extends OffcanvasInnerProps {}
+function getInitialFormValues(snapshot: ApiRequest | null): FormValues {
+  if (!snapshot) {
+    return DEFAULT_FORM_VALUES;
+  }
 
-function APIRequestOffcanvas(props: APIRequestOffcanvasProps): ReactElement {
+  const { name, url, method, headers, body } = snapshot;
+
+  return {
+    name,
+    url,
+    method: method || DEFAULT_METHOD,
+    headers: headers
+      ? Object.entries(headers).map(([key, value]) => ({
+          key,
+          value: value as string,
+        }))
+      : DEFAULT_HEADERS,
+    body: body ? JSON.stringify(body, null, 2) : DEFAULT_BODY,
+  };
+}
+
+function APIRequestOffcanvas({
+  onHide,
+  onHidden,
+  ...props
+}: APIRequestOffcanvasProps): ReactElement {
   const { t, i18n } = useTranslation<`${RouteID.TelegramBotMenuConstructor}`, any>(
     'telegram-bot-menu-constructor',
     { keyPrefix: 'apiRequestOffcanvas' },
   );
 
-  const botID = useTelegramBotStore((state) => state.telegramBot!.id);
+  const botID = useRequireTelegramBotID();
 
   const requestID = useAPIRequestOffcanvasStore((state) => state.id);
   const action = useAPIRequestOffcanvasStore((state) => state.action);
+  const isShow = useAPIRequestOffcanvasStore((state) => state.isShow);
   const hideOffcanvas = useAPIRequestOffcanvasStore((state) => state.hideOffcanvas);
+  const handleHide = composeHandlers(hideOffcanvas, onHide);
 
-  const handleSubmit = useBlockFormikSubmit<ApiRequest, FormValues>(
+  const handleSubmit = useBlockFormikSubmit<ApiRequest, DiagramApiRequest, FormValues>(
     () => ({
       messages: {
         add: {
@@ -73,41 +127,109 @@ function APIRequestOffcanvas(props: APIRequestOffcanvasProps): ReactElement {
       },
       type: NodeType.ApiRequest,
       action,
-      saveBlock: async ({ headers, body, ...values }) => {
+      diagramBlockQueryOptions: (id) =>
+        extendedTelegramBotsGetDiagramApiRequestOptions({
+          path: { telegramBotId: botID, id },
+        }),
+      saveBlock: async ({ name, url, method, headers, body, x, y }) => {
         const data: ApiRequestRequestWritable = {
-          ...values,
-          headers: convertHeadersToRecord(headers),
-          body: getBodyBlockOpen(values.method) ? safeParseJSON(body) : null,
+          name,
+          url,
+          method,
+          headers: Object.fromEntries(headers.map(({ key, value }) => [key, value])),
+          body: isBodyMethod(method) ? safeParseJSON(body) : null,
+          x,
+          y,
         };
 
-        return action === 'edit' && requestID
+        const result = await (action === 'edit' && requestID
           ? TelegramBotsService.updateApiRequest({
               path: { telegramBotId: botID, id: requestID },
               body: data,
+              throwOnError: true,
             })
           : TelegramBotsService.createApiRequest({
               path: { telegramBotId: botID },
               body: data,
-            });
+              throwOnError: true,
+            }));
+
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetApiRequestListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramApiRequestListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+          refetchType: 'none',
+        });
+
+        if (requestID) {
+          queryClient.invalidateQueries({
+            queryKey: telegramBotsGetApiRequestQueryKey({
+              path: { telegramBotId: botID, id: requestID },
+            }),
+            refetchType: 'none',
+          });
+          queryClient.invalidateQueries({
+            queryKey: telegramBotsGetDiagramApiRequestQueryKey({
+              path: { telegramBotId: botID, id: requestID },
+            }),
+          });
+        }
+
+        return result.data;
       },
-      getDiagramBlock: (id) =>
-        TelegramBotsService.getDiagramApiRequest({
-          path: { telegramBotId: botID, id },
-        }),
-      onHide: () => hideOffcanvas(),
+      onHide: handleHide,
     }),
-    [botID, requestID, action, hideOffcanvas, i18n.language],
+    [i18n.language, botID, requestID, action, handleHide],
   );
 
+  function handleQueryError(): void {
+    handleHide();
+    createMessageToast({
+      message: t('messages.getAPIRequest.error'),
+      level: 'error',
+    });
+  }
+
   return (
-    <Formik
-      initialValues={defaultFormValues}
+    <QueryFormik
+      visible={isShow}
+      queryOptions={{
+        ...telegramBotsGetApiRequestOptions({
+          path: { telegramBotId: botID, id: requestID ?? 0 },
+        }),
+        staleTime: 1000 * 60 * 5,
+        enabled: Boolean(requestID),
+      }}
+      getInitialValues={getInitialFormValues}
+      onQueryError={handleQueryError}
       validateOnBlur={false}
       validateOnChange={false}
       onSubmit={handleSubmit}
     >
-      <OffcanvasInner {...props} />
-    </Formik>
+      {({ formik, isLoading }) => (
+        <Offcanvas
+          {...props}
+          show={isShow}
+          loading={isLoading}
+          onHide={handleHide}
+          onHidden={composeHandlers(formik.resetForm, onHidden)}
+        >
+          <Offcanvas.Header closeButton>
+            <Offcanvas.Title>
+              {t('title', { context: action as 'add' | 'edit' })}
+            </Offcanvas.Title>
+          </Offcanvas.Header>
+          <Suspense fallback={!isLoading && <Offcanvas.Loading />}>
+            <OffcanvasContent />
+          </Suspense>
+        </Offcanvas>
+      )}
+    </QueryFormik>
   );
 }
 

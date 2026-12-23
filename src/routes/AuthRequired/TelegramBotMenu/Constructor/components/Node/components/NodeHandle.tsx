@@ -11,7 +11,7 @@ import { buildEdgeHandle, type EdgeHandle } from '../../../utils/edges';
 export interface NodeHandleProps
   extends Omit<HandleProps, 'position'>, EdgeHandle<NodeType> {}
 
-const positionMap: Record<ConnectionHandlePosition, Position> = {
+const POSITION_MAP: Record<ConnectionHandlePosition, Position> = {
   [ConnectionHandlePosition.Left]: Position.Left,
   [ConnectionHandlePosition.Right]: Position.Right,
 };
@@ -23,7 +23,7 @@ const NodeHandle = forwardRef<HTMLDivElement, NodeHandleProps>(
         {...props}
         ref={ref}
         id={buildEdgeHandle({ objectType, objectID, nestedObjectID, position })}
-        position={positionMap[position]}
+        position={POSITION_MAP[position]}
         className={cn(
           'size-2.5',
           'bg-white!',

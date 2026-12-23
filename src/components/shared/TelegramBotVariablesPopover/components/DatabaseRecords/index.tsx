@@ -1,12 +1,6 @@
-import React, {
-  type HTMLAttributes,
-  type ReactElement,
-  useEffect,
-  useState,
-} from 'react';
+import React, { type HTMLAttributes, type ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
-import { useTelegramBotStore } from 'routes/AuthRequired/TelegramBotMenu/Root/store';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import SearchInput from 'components/shared/SearchInput';
 import List from 'components/ui/List';
@@ -16,7 +10,9 @@ import RecordData from './components/RecordData';
 
 import Loading from '../Loading';
 
-import { type DatabaseRecord, TelegramBotsService } from 'api';
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
+
+import { telegramBotsGetDatabaseRecordListOptions } from 'api/client/@tanstack/react-query.gen';
 
 import cn from 'utils/cn';
 
@@ -25,76 +21,50 @@ export interface DatabaseRecordsProps extends Omit<
   'children'
 > {}
 
-interface PaginationData {
-  count: number;
-  limit: number;
-  offset: number;
-  search: string | null;
-  results: DatabaseRecord[];
-}
-
 function DatabaseRecords({ className, ...props }: DatabaseRecordsProps): ReactElement {
   const { t } = useTranslation('components', {
     keyPrefix: 'telegramBotVariablesPopover.databaseRecords',
   });
 
-  const telegramBotID = useTelegramBotStore((state) => state.telegramBot!.id);
+  const botID = useRequireTelegramBotID();
 
-  const [pagination, setPagination] = useState<PaginationData>({
-    count: 0,
-    limit: 3,
-    offset: 0,
-    search: null,
-    results: [],
+  const [offset, setOffset] = useState<number>(0);
+  const [search, setSearch] = useState<string | null>(null);
+
+  const {
+    data: pagination,
+    isSuccess,
+    isPlaceholderData,
+  } = useQuery({
+    ...telegramBotsGetDatabaseRecordListOptions({
+      path: { telegramBotId: botID },
+      query: { limit: 3, offset, ...(search && { search }) },
+    }),
+    placeholderData: keepPreviousData,
   });
-  const [loading, setLoading] = useState<boolean>(true);
-
-  async function updateRecords(
-    params?: Partial<Pick<PaginationData, 'limit' | 'offset' | 'search'>>,
-  ): Promise<void> {
-    setLoading(true);
-
-    const limit = params?.limit ?? pagination.limit;
-    const offset = params?.offset ?? pagination.offset;
-    const search =
-      params && params.search !== undefined ? params.search : pagination.search;
-
-    const { data, error } = await TelegramBotsService.getDatabaseRecordList({
-      path: { telegramBotId: telegramBotID },
-      query: { limit, offset, ...(search && { search }) },
-    });
-    if (error || !data) return;
-
-    setPagination({ ...data, limit, offset, search });
-    setLoading(false);
-  }
-
-  useEffect(() => {
-    updateRecords();
-  }, [telegramBotID]);
 
   function handleSearch(value: string): void {
-    updateRecords({ search: value });
+    setSearch(value);
   }
 
   function handleCancel(): void {
-    updateRecords({ search: null });
+    setSearch(null);
   }
 
-  function handlePageChange(offset: number): void {
-    updateRecords({ offset });
+  function handlePageChange(nextOffset: number): void {
+    setOffset(nextOffset);
   }
 
   return (
     <div {...props} className={cn('flex', 'flex-col', 'w-full', 'gap-1', className)}>
       <SearchInput size='sm' onSearch={handleSearch} onCancel={handleCancel} />
-      {!loading ? (
+      {isSuccess && !isPlaceholderData ? (
         <List size='sm' striped>
           <ul className='w-full overflow-hidden rounded-sm text-sm'>
             {pagination.count ? (
               pagination.results.map((record) => (
                 <List.Item key={record.id}>
-                  <RecordData appliedSearch={pagination.search} data={record.data} />
+                  <RecordData appliedSearch={search} data={record.data} />
                 </List.Item>
               ))
             ) : (
@@ -105,14 +75,16 @@ function DatabaseRecords({ className, ...props }: DatabaseRecordsProps): ReactEl
       ) : (
         <Loading />
       )}
-      <Pagination
-        size='sm'
-        itemCount={pagination.count}
-        itemLimit={pagination.limit}
-        itemOffset={pagination.offset}
-        className='self-center'
-        onPageChange={handlePageChange}
-      />
+      {isSuccess && (
+        <Pagination
+          size='sm'
+          itemCount={pagination.count}
+          itemLimit={pagination.limit}
+          itemOffset={pagination.offset}
+          className='self-center'
+          onPageChange={handlePageChange}
+        />
+      )}
     </div>
   );
 }

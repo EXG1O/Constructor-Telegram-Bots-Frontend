@@ -1,17 +1,12 @@
 {
-  "system": {
+  "systemVariablesBlock": {
     "title": "System variables"
   },
   "title": "Variables",
-  "user": {
+  "userVariablesBlock": {
     "footer": {
-      "variableCount_one": "{{count}} variable",
-      "variableCount_other": "{{count}} variables"
-    },
-    "messages": {
-      "getVariables": {
-        "error": "Failed to retrieve the list of variables."
-      }
+      "count_one": "{{count}} variable",
+      "count_other": "{{count}} variables"
     },
     "table": {
       "placeholders": {

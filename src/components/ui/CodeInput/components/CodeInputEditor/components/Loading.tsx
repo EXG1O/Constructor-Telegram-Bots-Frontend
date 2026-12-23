@@ -2,8 +2,8 @@ import React, { type ReactElement } from 'react';
 
 import Spinner, { type SpinnerProps } from 'components/ui/Spinner';
 
-import type { Size } from '../../..';
 import { useCodeInputStore } from '../../../store';
+import type { Size } from '../../../types';
 
 const SIZE_MAP: Record<Size, NonNullable<SpinnerProps['size']>> = {
   sm: 'xs',

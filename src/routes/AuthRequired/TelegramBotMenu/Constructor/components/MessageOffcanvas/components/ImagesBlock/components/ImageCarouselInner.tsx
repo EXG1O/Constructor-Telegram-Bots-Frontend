@@ -19,11 +19,11 @@ function ImageCarouselInner({
   images,
   ...props
 }: ImageCarouselInnerProps): ReactElement | null {
-  const loading = useMessageOffcanvasStore((state) => state.imagesLoading);
+  const isLoading = useMessageOffcanvasStore((state) => state.isImagesLoading);
 
-  return loading || images.length ? (
+  return isLoading || images.length ? (
     <Carousel {...props} height='200px'>
-      {!loading ? (
+      {!isLoading ? (
         images.map((image) => (
           <Carousel.Item key={image.key} className='bg-white'>
             <ImageCarouselImage image={image} />

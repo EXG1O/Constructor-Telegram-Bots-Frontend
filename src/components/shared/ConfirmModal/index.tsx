@@ -9,11 +9,11 @@ import { useConfirmModalStore } from './store';
 function ConfirmModal(): ReactElement {
   const { t } = useTranslation('components', { keyPrefix: 'confirmModal' });
 
-  const { show, loading, title, text, onConfirm, onCancel, setHide } =
+  const { show, loading, title, text, onConfirm, onCancel, hideModal } =
     useConfirmModalStore();
 
-  const handleConfirm = onConfirm ?? setHide;
-  const handleCancel = onCancel ?? setHide;
+  const handleConfirm = onConfirm ?? hideModal;
+  const handleCancel = onCancel ?? hideModal;
 
   return (
     <Modal show={show} loading={loading} onHide={handleCancel}>

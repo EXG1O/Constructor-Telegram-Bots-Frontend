@@ -1,44 +1,78 @@
-import React, { memo, type ReactElement } from 'react';
+import React, { lazy, memo, type ReactElement, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Formik } from 'formik';
+import { queryClient } from 'tanstack-query';
 
 import type { RouteID } from 'routes';
-import { useTelegramBotStore } from 'routes/AuthRequired/TelegramBotMenu/Root/store';
 
-import OffcanvasInner, { type OffcanvasInnerProps } from './components/OffcanvasInner';
+import QueryFormik from 'components/shared/QueryFormik';
+import Offcanvas, { type OffcanvasProps } from 'components/ui/Offcanvas';
+import { createMessageToast } from 'components/ui/ToastContainer';
 
-import { defaultNameBlockFormValues } from '../NameBlock/defaults';
+import { DEFAULT_NAME_BLOCK_FORM_VALUES } from '../NameBlock/defaults';
 import type { NameBlockFormValues } from '../NameBlock/types';
+
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
 
 import useBlockFormikSubmit from '../../hooks/useBlockFormikSubmit';
 
-import type { Randomizer } from 'api';
+import type { DiagramRandomizer, Randomizer, RandomizerRequestWritable } from 'api';
 import { TelegramBotsService } from 'api';
+import {
+  telegramBotsGetDiagramRandomizerListQueryKey,
+  telegramBotsGetDiagramRandomizerQueryKey,
+  telegramBotsGetRandomizerListQueryKey,
+  telegramBotsGetRandomizerOptions,
+  telegramBotsGetRandomizerQueryKey,
+} from 'api/client/@tanstack/react-query.gen';
+
+import composeHandlers from 'utils/composeHandlers';
 
 import { NodeType } from '../../enums';
+import { extendedTelegramBotsGetDiagramRandomizerOptions } from '../../queries';
 import { useRandomizerOffcanvasStore } from './store';
 
-export interface FormValues extends NameBlockFormValues {}
+const OffcanvasContent = lazy(() => import('./components/OffcanvasContent'));
 
-export const defaultFormValues: FormValues = {
-  ...defaultNameBlockFormValues,
+interface FormValues extends NameBlockFormValues {}
+
+export interface RandomizerOffcanvasProps extends Omit<
+  OffcanvasProps,
+  'show' | 'loading' | 'children'
+> {}
+
+const DEFAULT_FORM_VALUES: FormValues = {
+  ...DEFAULT_NAME_BLOCK_FORM_VALUES,
 };
 
-export interface RandomizerOffcanvasProps extends OffcanvasInnerProps {}
+function getInitialFormValues(snapshot: Randomizer | null): FormValues {
+  if (!snapshot) {
+    return DEFAULT_FORM_VALUES;
+  }
 
-function RandomizerOffcanvas(props: RandomizerOffcanvasProps): ReactElement {
+  const { name } = snapshot;
+
+  return { name };
+}
+
+function RandomizerOffcanvas({
+  onHide,
+  onHidden,
+  ...props
+}: RandomizerOffcanvasProps): ReactElement {
   const { t, i18n } = useTranslation<`${RouteID.TelegramBotMenuConstructor}`, any>(
     'telegram-bot-menu-constructor',
     { keyPrefix: 'randomizerOffcanvas' },
   );
 
-  const botID = useTelegramBotStore((state) => state.telegramBot!.id);
+  const botID = useRequireTelegramBotID();
 
   const randomizerID = useRandomizerOffcanvasStore((state) => state.id);
   const action = useRandomizerOffcanvasStore((state) => state.action);
+  const isShow = useRandomizerOffcanvasStore((state) => state.isShow);
   const hideOffcanvas = useRandomizerOffcanvasStore((state) => state.hideOffcanvas);
+  const handleHide = composeHandlers(hideOffcanvas, onHide);
 
-  const handleSubmit = useBlockFormikSubmit<Randomizer, FormValues>(
+  const handleSubmit = useBlockFormikSubmit<Randomizer, DiagramRandomizer, FormValues>(
     () => ({
       messages: {
         add: {
@@ -52,34 +86,101 @@ function RandomizerOffcanvas(props: RandomizerOffcanvasProps): ReactElement {
       },
       type: NodeType.Randomizer,
       action,
-      saveBlock: (values) =>
-        action === 'edit' && randomizerID
+      diagramBlockQueryOptions: (id) =>
+        extendedTelegramBotsGetDiagramRandomizerOptions({
+          path: { telegramBotId: botID, id },
+        }),
+      saveBlock: async ({ name, x, y }) => {
+        const data: RandomizerRequestWritable = { name, x, y };
+
+        const result = await (action === 'edit' && randomizerID
           ? TelegramBotsService.updateRandomizer({
               path: { telegramBotId: botID, id: randomizerID },
-              body: values,
+              body: data,
+              throwOnError: true,
             })
           : TelegramBotsService.createRandomizer({
               path: { telegramBotId: botID },
-              body: values,
+              body: data,
+              throwOnError: true,
+            }));
+
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetRandomizerListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramRandomizerListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+          refetchType: 'none',
+        });
+
+        if (randomizerID) {
+          queryClient.invalidateQueries({
+            queryKey: telegramBotsGetRandomizerQueryKey({
+              path: { telegramBotId: botID, id: randomizerID },
             }),
-      getDiagramBlock: (id) =>
-        TelegramBotsService.getDiagramRandomizer({
-          path: { telegramBotId: botID, id },
-        }),
-      onHide: () => hideOffcanvas(),
+            refetchType: 'none',
+          });
+          queryClient.invalidateQueries({
+            queryKey: telegramBotsGetDiagramRandomizerQueryKey({
+              path: { telegramBotId: botID, id: randomizerID },
+            }),
+          });
+        }
+
+        return result.data;
+      },
+      onHide: handleHide,
     }),
-    [botID, randomizerID, action, hideOffcanvas, i18n.language],
+    [i18n.language, botID, randomizerID, action, handleHide],
   );
 
+  function handleQueryError(): void {
+    handleHide();
+    createMessageToast({
+      message: t('messages.getRandomizer.error'),
+      level: 'error',
+    });
+  }
+
   return (
-    <Formik
-      initialValues={defaultFormValues}
+    <QueryFormik
+      visible={isShow}
+      queryOptions={{
+        ...telegramBotsGetRandomizerOptions({
+          path: { telegramBotId: botID, id: randomizerID ?? 0 },
+        }),
+        staleTime: 1000 * 60 * 5,
+        enabled: Boolean(randomizerID),
+      }}
+      getInitialValues={getInitialFormValues}
+      onQueryError={handleQueryError}
       validateOnBlur={false}
       validateOnChange={false}
       onSubmit={handleSubmit}
     >
-      <OffcanvasInner {...props} />
-    </Formik>
+      {({ formik, isLoading }) => (
+        <Offcanvas
+          {...props}
+          show={isShow}
+          loading={isLoading}
+          onHide={handleHide}
+          onHidden={composeHandlers(formik.resetForm, onHidden)}
+        >
+          <Offcanvas.Header closeButton>
+            <Offcanvas.Title>
+              {t('title', { context: action as 'add' | 'edit' })}
+            </Offcanvas.Title>
+          </Offcanvas.Header>
+          <Suspense fallback={!isLoading && <Offcanvas.Loading />}>
+            <OffcanvasContent />
+          </Suspense>
+        </Offcanvas>
+      )}
+    </QueryFormik>
   );
 }
 

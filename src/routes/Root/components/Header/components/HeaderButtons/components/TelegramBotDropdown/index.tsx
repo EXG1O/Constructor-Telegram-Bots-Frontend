@@ -1,6 +1,8 @@
 import React, { type ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { extendedTelegramBotsGetTelegramBotOptions } from 'tanstack-query/queries';
 
 import { RouteID } from 'routes';
 
@@ -10,54 +12,56 @@ import Dropdown, { type DropdownProps } from 'components/ui/Dropdown';
 import StatsModal from './components/StatsModal';
 import TelegramBotModal from './components/TelegramBotModal';
 
-import type { TelegramBot } from 'api';
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
 
 import reverse from 'utils/reverse';
 
-export interface TelegramBotDropdownProps extends Omit<DropdownProps, 'children'> {
-  telegramBot: TelegramBot;
-}
+export interface TelegramBotDropdownProps extends Omit<DropdownProps, 'children'> {}
 
-function TelegramBotDropdown({
-  telegramBot,
-  ...props
-}: TelegramBotDropdownProps): ReactElement {
+function TelegramBotDropdown(props: TelegramBotDropdownProps): ReactElement {
   const { t } = useTranslation<`${RouteID.Root}`, any>('root', {
     keyPrefix: 'header.telegramBotDropdown',
   });
 
   const location = useLocation();
 
-  const [showTelegramBotModal, setShowTelegramBotModal] = useState<boolean>(false);
-  const [showStatsModal, setShowStatsModal] = useState<boolean>(false);
+  const botID = useRequireTelegramBotID();
+
+  const { data: botUsername } = useSuspenseQuery({
+    ...extendedTelegramBotsGetTelegramBotOptions({ path: { id: botID } }),
+    select: (data) => data.username,
+  });
+
+  const [isShowTelegramBotModal, setIsShowTelegramBotModal] = useState<boolean>(false);
+  const [isShowStatsModal, setIsShowStatsModal] = useState<boolean>(false);
 
   function handleTelegramBotModalHide(): void {
-    setShowTelegramBotModal(false);
+    setIsShowTelegramBotModal(false);
   }
 
   function handleTelegramBotSelect(): void {
-    setShowTelegramBotModal(true);
+    setIsShowTelegramBotModal(true);
   }
 
   function handleStatsModalHide(): void {
-    setShowStatsModal(false);
+    setIsShowStatsModal(false);
   }
 
   function handleStatsSelect(): void {
-    setShowStatsModal(true);
+    setIsShowStatsModal(true);
   }
 
   return (
     <>
       <TelegramBotModal
-        show={showTelegramBotModal}
+        show={isShowTelegramBotModal}
         onHide={handleTelegramBotModalHide}
       />
-      <StatsModal show={showStatsModal} onHide={handleStatsModalHide} />
+      <StatsModal show={isShowStatsModal} onHide={handleStatsModalHide} />
       <Dropdown {...props}>
         <Dropdown.Trigger asChild>
           <Button variant='dark' className='max-w-37.5'>
-            <span className='truncate'>{telegramBot.username}</span>
+            <span className='truncate'>{botUsername}</span>
           </Button>
         </Dropdown.Trigger>
         <Dropdown.Menu hideWhenDetached>
@@ -75,10 +79,7 @@ function TelegramBotDropdown({
           }).map(([routeID, text], index) => (
             <Dropdown.Menu.Item key={index} asChild>
               <Link
-                to={reverse(routeID, {
-                  params: { telegramBotID: telegramBot.id },
-                  location,
-                })}
+                to={reverse(routeID, { params: { telegramBotID: botID }, location })}
               >
                 {text}
               </Link>

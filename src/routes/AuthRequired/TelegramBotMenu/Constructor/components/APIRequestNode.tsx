@@ -1,13 +1,14 @@
 import React, { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { queryOptions } from '@tanstack/react-query';
 import {
   type Node as RFNode,
   type NodeProps as RFNodeProps,
   useReactFlow,
 } from '@xyflow/react';
+import { queryClient } from 'tanstack-query';
 
 import type { RouteID } from 'routes';
-import { useTelegramBotStore } from 'routes/AuthRequired/TelegramBotMenu/Root/store';
 
 import { useConfirmModalStore } from 'components/shared/ConfirmModal/store';
 import { createMessageToast } from 'components/ui/ToastContainer';
@@ -16,22 +17,28 @@ import { useAPIRequestOffcanvasStore } from './APIRequestOffcanvas/store';
 import Node from './Node';
 import type { NodeHandleProps } from './Node/components/NodeHandle';
 
+import useRequireTelegramBotID from 'hooks/useRequireTelegramBotID';
+
 import useNodeDuplicate from './Node/hooks/useNodeDuplicate';
 
 import {
-  type ApiRequest,
   ConnectionHandlePosition,
   type DiagramApiRequest,
   TelegramBotsService,
 } from 'api';
+import {
+  telegramBotsGetApiRequestListQueryKey,
+  telegramBotsGetApiRequestOptions,
+  telegramBotsGetApiRequestQueryKey,
+  telegramBotsGetDiagramApiRequestListQueryKey,
+  telegramBotsGetDiagramApiRequestQueryKey,
+} from 'api/client/@tanstack/react-query.gen';
 
 import type { NodeType } from '../enums';
+import { extendedTelegramBotsGetDiagramApiRequestOptions } from '../queries';
 
 export interface APIRequestNodeProps extends RFNodeProps<
-  RFNode<
-    Omit<DiagramApiRequest, 'x' | 'y' | 'source_connections'>,
-    typeof NodeType.ApiRequest
-  >
+  RFNode<DiagramApiRequest, typeof NodeType.ApiRequest>
 > {}
 
 function APIRequestNode({
@@ -48,17 +55,17 @@ function APIRequestNode({
 
   const reactFlow = useReactFlow();
 
-  const telegramBotID = useTelegramBotStore((state) => state.telegramBot!.id);
+  const botID = useRequireTelegramBotID();
 
   const showEditAPIRequestOffcanvas = useAPIRequestOffcanvasStore(
     (state) => state.showOffcanvas,
   );
 
-  const showConfirmModal = useConfirmModalStore((state) => state.setShow);
-  const hideConfirmModal = useConfirmModalStore((state) => state.setHide);
+  const showConfirmModal = useConfirmModalStore((state) => state.showModal);
+  const hideConfirmModal = useConfirmModalStore((state) => state.hideModal);
   const setLoadingConfirmModal = useConfirmModalStore((state) => state.setLoading);
 
-  const handleDuplicate = useNodeDuplicate<ApiRequest>(
+  const handleDuplicate = useNodeDuplicate(
     () => ({
       title: t('duplicateModal.title'),
       text: t('duplicateModal.text'),
@@ -70,21 +77,39 @@ function APIRequestNode({
       type,
       x: positionAbsoluteX,
       y: positionAbsoluteY,
-      retrieveAPICall: () =>
-        TelegramBotsService.getApiRequest({
-          path: { telegramBotId: telegramBotID, id: apiRequest.id },
+      blockQueryOptions: queryOptions({
+        ...telegramBotsGetApiRequestOptions({
+          path: { telegramBotId: botID, id: apiRequest.id },
         }),
-      createAPICall: (data) =>
-        TelegramBotsService.createApiRequest({
-          path: { telegramBotId: telegramBotID },
+        staleTime: 1000 * 60 * 5,
+      }),
+      diagramBlockQueryOptions: (id) =>
+        extendedTelegramBotsGetDiagramApiRequestOptions({
+          path: { telegramBotId: botID, id },
+        }),
+      createBlock: async (data) => {
+        const result = await TelegramBotsService.createApiRequest({
+          path: { telegramBotId: botID },
           body: data,
-        }),
-      diagramAPICall: (id) =>
-        TelegramBotsService.getDiagramApiRequest({
-          path: { telegramBotId: telegramBotID, id },
-        }),
+          throwOnError: true,
+        });
+
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetApiRequestListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramApiRequestListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+          refetchType: 'none',
+        });
+
+        return result.data;
+      },
     }),
-    [apiRequest.id, id, positionAbsoluteX, positionAbsoluteY, i18n.language],
+    [i18n.language, id, botID, apiRequest.id, positionAbsoluteX, positionAbsoluteY],
   );
 
   const nodeHandlerProps: Pick<
@@ -104,7 +129,7 @@ function APIRequestNode({
         setLoadingConfirmModal(true);
 
         const { error } = await TelegramBotsService.deleteApiRequest({
-          path: { telegramBotId: telegramBotID, id: apiRequest.id },
+          path: { telegramBotId: botID, id: apiRequest.id },
         });
 
         if (error) {
@@ -116,7 +141,31 @@ function APIRequestNode({
           return;
         }
 
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetApiRequestListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetApiRequestQueryKey({
+            path: { telegramBotId: botID, id: apiRequest.id },
+          }),
+          refetchType: 'none',
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramApiRequestListQueryKey({
+            path: { telegramBotId: botID },
+          }),
+          refetchType: 'none',
+        });
+        queryClient.invalidateQueries({
+          queryKey: telegramBotsGetDiagramApiRequestQueryKey({
+            path: { telegramBotId: botID, id: apiRequest.id },
+          }),
+        });
+
         reactFlow.setNodes((prevNodes) => prevNodes.filter((node) => node.id !== id));
+
         hideConfirmModal();
         createMessageToast({
           message: t('messages.delete.success'),

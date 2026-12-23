@@ -1,31 +1,26 @@
 import { redirect } from 'react-router-dom';
 import i18n from 'i18n';
+import { queryClient } from 'tanstack-query';
 
 import { RouteID } from 'routes';
 
 import { createMessageToast } from 'components/ui/ToastContainer';
 
-import type { TelegramBot } from 'api';
-import { TelegramBotsService } from 'api';
-
 import reverse from 'utils/reverse';
 
-export interface LoaderData {
-  telegramBots: TelegramBot[];
-}
+import { extendedTelegramBotsGetTelegramBotListOptions } from './queries';
 
-async function loader(): Promise<LoaderData> {
-  const { data, error } = await TelegramBotsService.getTelegramBotList();
-
-  if (error || !data) {
+async function loader(): Promise<null> {
+  try {
+    await queryClient.query(extendedTelegramBotsGetTelegramBotListOptions());
+  } catch {
     createMessageToast({
       message: i18n.t('messages.loader.error'),
       level: 'error',
     });
     throw redirect(reverse(RouteID.Home));
   }
-
-  return { telegramBots: data };
+  return null;
 }
 
 export default loader;

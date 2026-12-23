@@ -6,6 +6,10 @@ import { ChevronDown } from 'lucide-react';
 
 import cn from 'utils/cn';
 
+export type Size = 'sm' | 'md' | 'lg';
+
+export const DEFAULT_SIZE: Size = 'md';
+
 export const selectVariants = cva(
   [
     'w-full',
@@ -26,14 +30,14 @@ export const selectVariants = cva(
         sm: ['text-sm', 'rounded-sm', 'pl-2', 'pr-8', 'py-1'],
         md: ['text-base', 'rounded-md', 'pl-3', 'pr-10', 'py-1.5'],
         lg: ['text-lg', 'rounded-lg', 'pl-4', 'pr-12', 'py-2'],
-      },
+      } satisfies Record<Size, any[]>,
       invalid: {
         false: ['border-outline', 'focus:border-outline-focus', 'focus:ring-focus'],
         true: ['border-danger', 'focus:ring-danger/25'],
       },
     },
     defaultVariants: {
-      size: 'md',
+      size: DEFAULT_SIZE,
       invalid: false,
     },
   },
@@ -47,10 +51,10 @@ const iconVariants = cva(
         sm: ['size-4', 'right-2'],
         md: ['size-5', 'right-2.5'],
         lg: ['size-6', 'right-3'],
-      },
+      } satisfies Record<Size, any[]>,
     },
     defaultVariants: {
-      size: 'md',
+      size: DEFAULT_SIZE,
     },
   },
 );

@@ -1,11 +1,10 @@
-import React, { forwardRef, lazy, Suspense, useMemo, useState } from 'react';
+import React, { lazy, type ReactElement, Suspense, useMemo, useState } from 'react';
 
 import Popover, { type PopoverProps } from 'components/ui/Popover';
-import type { PopoverBodyProps } from 'components/ui/Popover/components/PopoverBody';
 
 import Loading from './components/Loading';
 import TriggerIcon from './components/TriggerIcon';
-import TypeSelect, { type Type } from './components/TypeSelect';
+import TypeSelect, { Type } from './components/TypeSelect';
 import TelegramBotVariablesPopoverContext, {
   type TelegramBotVariablesPopoverContextProps,
 } from './contexts/TelegramBotVariablesPopoverContext';
@@ -17,38 +16,40 @@ const DatabaseRecords = lazy(() => import('./components/DatabaseRecords'));
 const OtherVariables = lazy(() => import('./components/OtherVariables'));
 
 export interface TelegramBotVariablesPopoverProps
-  extends
-    Pick<PopoverProps, 'defaultOpen' | 'open' | 'onOpenChange'>,
-    Omit<PopoverBodyProps, 'size' | 'onSelect'>,
-    TelegramBotVariablesPopoverContextProps {}
+  extends PopoverProps, TelegramBotVariablesPopoverContextProps {}
 
-const TelegramBotVariablesPopover = forwardRef<
-  HTMLDivElement,
-  TelegramBotVariablesPopoverProps
->(({ defaultOpen, open, children, onOpenChange, onSelect, ...props }, ref) => {
-  const [type, setType] = useState<Type>('system');
+function TelegramBotVariablesPopover({
+  children,
+  onSelect,
+  ...props
+}: TelegramBotVariablesPopoverProps): ReactElement {
+  const [type, setType] = useState<Type>(Type.System);
 
   const contextValue = useMemo<TelegramBotVariablesPopoverContextProps>(
     () => ({ onSelect }),
     [onSelect],
   );
 
+  function handleTypeChange(event: React.ChangeEvent<HTMLSelectElement>): void {
+    setType(event.target.value as Type);
+  }
+
   return (
-    <Popover defaultOpen={defaultOpen} open={open} onOpenChange={onOpenChange}>
+    <Popover {...props}>
       {children}
-      <Popover.Body {...props} ref={ref} size='sm'>
+      <Popover.Body size='sm'>
         <TelegramBotVariablesPopoverContext.Provider value={contextValue}>
-          <TypeSelect type={type} className='mb-1' onChange={setType} />
+          <TypeSelect value={type} className='mb-1' onChange={handleTypeChange} />
           <Suspense fallback={<Loading />}>
-            {type === 'system' ? (
+            {type === Type.System ? (
               <SystemVariables />
-            ) : type === 'user' ? (
+            ) : type === Type.User ? (
               <UserVariables />
-            ) : type === 'temporary' ? (
+            ) : type === Type.Temporary ? (
               <TemporaryVariables />
-            ) : type === 'database' ? (
+            ) : type === Type.Database ? (
               <DatabaseRecords />
-            ) : type === 'other' ? (
+            ) : type === Type.Other ? (
               <OtherVariables />
             ) : null}
           </Suspense>
@@ -56,8 +57,7 @@ const TelegramBotVariablesPopover = forwardRef<
       </Popover.Body>
     </Popover>
   );
-});
-TelegramBotVariablesPopover.displayName = 'TelegramBotVariablesPopover';
+}
 
 export default Object.assign(TelegramBotVariablesPopover, {
   Trigger: Object.assign(Popover.Trigger, { Icon: TriggerIcon }),

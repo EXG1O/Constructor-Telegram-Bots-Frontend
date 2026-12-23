@@ -11,6 +11,8 @@ import ChatTableRow from './components/ChatTableRow';
 import { Mode } from '../BlockToolbar/components/ModeTabs';
 import { Type } from '../BlockToolbar/components/TypeTabs';
 
+import useChatsQuery from '../../hooks/useChatsQuery';
+
 import cn from 'utils/cn';
 
 import { useChatsBlockStore } from '../../store';
@@ -29,13 +31,17 @@ function BlockTable({
   const search = useChatsBlockStore((state) => state.search);
   const mode = useChatsBlockStore((state) => state.mode);
   const type = useChatsBlockStore((state) => state.type);
-  const chats = useChatsBlockStore((state) => state.chats);
-  const loading = useChatsBlockStore((state) => state.loading);
+
+  const {
+    data: chats,
+    isSuccess,
+    isPlaceholderData,
+  } = useChatsQuery({ select: (data) => data.results });
 
   return (
     <div className='overflow-hidden rounded-sm'>
       <Table {...props} striped className={cn('align-middle', className)}>
-        {!loading ? (
+        {isSuccess && !isPlaceholderData ? (
           chats.length ? (
             <>
               <Table.Header className='text-nowrap'>
@@ -62,17 +68,17 @@ function BlockTable({
                   {search
                     ? t('placeholders.empty', { context: 'search' })
                     : mode === Mode.Allowed
-                      ? t('placeholders.empty', { context: Mode.Allowed })
+                      ? t('placeholders.empty', { context: 'allowed' })
                       : mode === Mode.Blocked
-                        ? t('placeholders.empty', { context: Mode.Blocked })
+                        ? t('placeholders.empty', { context: 'blocked' })
                         : type === Type.Private
-                          ? t('placeholders.empty', { context: Type.Private })
+                          ? t('placeholders.empty', { context: 'private' })
                           : type === Type.Group
-                            ? t('placeholders.empty', { context: Type.Group })
+                            ? t('placeholders.empty', { context: 'group' })
                             : type === Type.Supergroup
-                              ? t('placeholders.empty', { context: Type.Supergroup })
+                              ? t('placeholders.empty', { context: 'supergroup' })
                               : type === Type.Channel
-                                ? t('placeholders.empty', { context: Type.Channel })
+                                ? t('placeholders.empty', { context: 'channel' })
                                 : t('placeholders.empty')}
                 </Table.Cell>
               </Table.Row>

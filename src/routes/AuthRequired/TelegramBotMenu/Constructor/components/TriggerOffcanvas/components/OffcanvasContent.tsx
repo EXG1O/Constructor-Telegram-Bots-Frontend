@@ -1,4 +1,4 @@
-import React, { memo, type ReactElement, useId } from 'react';
+import React, { type ReactElement, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Form } from 'formik';
 
@@ -11,18 +11,13 @@ import CommandBlock from './CommandBlock';
 import MessageBlock from './MessageBlock';
 import StartCommandBlock from './StartCommandBlock';
 import TypeBlock from './TypeBlock';
+import { Type } from './TypeBlock/types';
 import WebhookBlock from './WebhookBlock';
 
 import FormToggleSection from '../../FormToggleSection';
 import NameBlock from '../../NameBlock';
 
 import { useTriggerOffcanvasStore } from '../store';
-import {
-  getCommandBlockOpen,
-  getMessageBlockOpen,
-  getStartCommandBlockOpen,
-  getWebhookBlockOpen,
-} from '../utils';
 
 function OffcanvasContent(): ReactElement {
   const { t } = useTranslation<`${RouteID.TelegramBotMenuConstructor}`, any>(
@@ -42,28 +37,28 @@ function OffcanvasContent(): ReactElement {
           <TypeBlock className='mb-3' />
           <FormToggleSection
             name='type'
-            getOpen={(field) => getStartCommandBlockOpen(field.value)}
+            getOpen={(field) => field.value === Type.StartCommand}
             className='w-full'
           >
             <StartCommandBlock />
           </FormToggleSection>
           <FormToggleSection
             name='type'
-            getOpen={(field) => getCommandBlockOpen(field.value)}
+            getOpen={(field) => field.value === Type.Command}
             className='w-full'
           >
             <CommandBlock />
           </FormToggleSection>
           <FormToggleSection
             name='type'
-            getOpen={(field) => getMessageBlockOpen(field.value)}
+            getOpen={(field) => field.value === Type.Message}
             className='w-full'
           >
             <MessageBlock />
           </FormToggleSection>
           <FormToggleSection
             name='type'
-            getOpen={(field) => getWebhookBlockOpen(field.value)}
+            getOpen={(field) => field.value === Type.Webhook}
             className='w-full'
           >
             <WebhookBlock />
@@ -72,11 +67,11 @@ function OffcanvasContent(): ReactElement {
       </Offcanvas.Body>
       <Offcanvas.Footer>
         <Button form={formID} type='submit' variant='success' className='w-full'>
-          {t('actionButton', { context: action === 'edit' ? 'edit' : 'add' })}
+          {t('actionButton', { context: action as 'add' | 'edit' })}
         </Button>
       </Offcanvas.Footer>
     </>
   );
 }
 
-export default memo(OffcanvasContent);
+export default OffcanvasContent;

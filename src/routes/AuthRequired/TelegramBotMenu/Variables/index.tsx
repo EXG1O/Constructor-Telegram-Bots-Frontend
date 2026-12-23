@@ -5,8 +5,8 @@ import type { RouteID } from 'routes';
 
 import Page from 'components/ui/Page';
 
-import SystemVariables from './components/SystemVariables';
-import UserVariables from './components/UserVariables';
+import SystemVariablesBlock from './components/SystemVariablesBlock';
+import UserVariablesBlock from './components/UserVariablesBlock';
 
 function Variables(): ReactElement {
   const { t } = useTranslation<`${RouteID.TelegramBotMenuVariables}`, any>(
@@ -15,10 +15,8 @@ function Variables(): ReactElement {
 
   return (
     <Page title={t('title')} flex gutters className='flex-auto'>
-      <SystemVariables />
-      <UserVariables.StoreProvider>
-        <UserVariables />
-      </UserVariables.StoreProvider>
+      <SystemVariablesBlock />
+      <UserVariablesBlock />
     </Page>
   );
 }
